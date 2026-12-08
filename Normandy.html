@@ -8530,7 +8530,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     }
     const liftRate=48;
     if(keys.Space) cmd.y+=liftRate*dt;
-    if(keys.KeyC||keys.ShiftLeft||keys.ShiftRight) cmd.y-=liftRate*dt;
+    if(keys.KeyC) cmd.y-=liftRate*dt;
     cmd.pitch=clamp(cmd.pitch,-.55,1.45);
     cmd.x=clamp(cmd.x,-W+70,W-70);cmd.z=clamp(cmd.z,-D+70,D-70);
     cmd.y=clamp(cmd.y,terrain(cmd.x,cmd.z)+2.2,720);
