@@ -8707,8 +8707,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     if(state.baseFog) scene.fog.density=state.baseFog*clamp(120/Math.max(40,py-stand),.12,1);
     const k=1-Math.exp(-dt*12);
     camera.position.set(mix(camera.position.x,cmd.x,k),mix(camera.position.y,py,k),mix(camera.position.z,cmd.z,k));
-    const cp=Math.cos(cmd.pitch),sp=Math.sin(cmd.pitch);
-    camera.lookAt(cmd.x-Math.sin(cmd.yaw)*cp*12, py-sp*12, cmd.z-Math.cos(cmd.yaw)*cp*12);
+    camera.rotation.set(-cmd.pitch,cmd.yaw,0,'YXZ');
     const goal=58;
     if(Math.abs(camera.fov-goal)>.05){camera.fov=mix(camera.fov,goal,1-Math.exp(-dt*6));camera.updateProjectionMatrix();}
     state.viewmodel.visible=false;
@@ -9465,7 +9464,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       <dt>切换手雷 / 投掷</dt><dd>4 / 左键</dd>
       <dt>切换烟雾弹 / 投掷</dt><dd>5 / 左键</dd>
       <dt>战术地图</dt><dd>M / Tab　滚轮缩放　拖动空地平移</dd>
-      <dt>指挥视角（上帝视角）</dt><dd>F 切换　鼠标直接控制视角（指针锁定）　WASD 平移　滚轮缩放　C 下降 / 空格上升　左键选兵　右键下令</dd>
+      <dt>指挥视角（上帝视角）</dt><dd>F 切换　鼠标控制朝向　WASD 平移　空格上升 / C 下降　左键选兵　右键下令</dd>
       <dt>指挥小队</dt><dd>选中后 ↑ 前进 / ↓ 后退 / H 固守；也可点底部按钮或右键点目标（Shift 固守 / Alt 撤回）</dd>
       <dt>光标模式</dt><dd>V 释放/锁定鼠标：释放后可点底部按钮、编队、框选和地图控件</dd>
       <dt>指挥上身</dt><dd>E 上身选中士兵 / 队长；未选则上身最近友军（含登陆艇上的士兵）；F/Esc/退出按钮会退出并上身</dd>
