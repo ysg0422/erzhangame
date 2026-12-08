@@ -2519,7 +2519,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     }
     return lane;
   }
-  const GULLIES = [[-200, 74], [6, 72], [188, 80], [262, 44]];
+  const GULLIES = [];
   function gully(x) {
     let value = 0;
     for (let i = 0; i < GULLIES.length; i++) {
@@ -2811,7 +2811,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
   const fieldCraters=[];
   const craterRows=new Map();
   const fieldRandom=generator(22079);
-  for(const [start,end,count] of [[-270,275,28],[-270,275,23],[105,258,15]]) {
+  for(const [start,end,count] of [[-270,275,0],[-270,275,0],[105,258,0]]) {
     for(let i=0;i<count;i++) {
       const x=mix(start,end,(i+.5)/count)+(fieldRandom()-.5)*9;
       const off=count===28?21+fieldRandom()*31:count===23?61+fieldRandom()*44:214+fieldRandom()*48;
@@ -2860,26 +2860,26 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     if (off < 0) return Math.max(-7.4, off*.159);
     // 宽滩 + 低矮海堤 + 长缓坡：滩头不再是一堵 26 m 的直崖。
     const lane = Math.max(gully(x), beachLane(x,z));
-    const beach = 24 + 7*lane;
-    const bankWidth = 40 + 24*lane;
-    const climbWidth = 82 + 58*lane;
-    const bankHeight = 12 + 3*lane;
+    const beach = 22 + 6*lane;
+    const bankWidth = 48 + 26*lane;
+    const climbWidth = 90 + 50*lane;
+    const bankHeight = 8 + 2*lane;
     const bankRise = smooth(beach, beach + bankWidth, off);
     const inlandRise = smooth(beach + bankWidth*.48, beach + bankWidth + climbWidth, off);
-    const plateau = 18 + 3.4*Math.sin(x*.019) + 2.2*Math.cos(x*.041) + 1.6*Math.sin(z*.017);
+    const plateau = 16 + 1.8*Math.sin(x*.019) + 1.1*Math.cos(x*.041) + .8*Math.sin(z*.017);
     let mountain = 0;
     for(const h of HILLS) {
       const dx=(x-h.x)/h.rx,dz=(z-h.z)/h.rz;
       mountain += h.h*Math.exp(-(dx*dx+dz*dz));
     }
     mountain *= smooth(beach+8,beach+28,off);
-    const ridgeNoise = (4.6*Math.sin(x*.021+z*.017)+3.1*Math.cos(x*.028-z*.012))*
+    const ridgeNoise = (2.2*Math.sin(x*.021+z*.017)+1.4*Math.cos(x*.028-z*.012))*
       smooth(46,160,off)*(1-smooth(210,340,off));
-    const rolling = 1.7*Math.sin(x*.044 + z*.025) + 1.2*Math.cos(x*.035 - z*.05) + .8*Math.sin(z*.087);
+    const rolling = .8*Math.sin(x*.044 + z*.025) + .55*Math.cos(x*.035 - z*.05) + .35*Math.sin(z*.087);
     const folds = smooth(beach*.5, 40, off)*(1 - smooth(130, 250, off))*
-      (.55*Math.sin(x*.091 + z*.035 + Math.sin(z*.058)) + .38*Math.cos(x*.103-z*.126));
-    const knoll = 8*Math.exp(-(((x-180)**2)/14000 + ((z+180)**2)/11000));
-    const rim = 5*smooth(408, 560, Math.hypot(x-ISLAND.cx,z-ISLAND.cz));
+      (.28*Math.sin(x*.091 + z*.035 + Math.sin(z*.058)) + .18*Math.cos(x*.103-z*.126));
+    const knoll = 4*Math.exp(-(((x-180)**2)/14000 + ((z+180)**2)/11000));
+    const rim = 2.5*smooth(408, 560, Math.hypot(x-ISLAND.cx,z-ISLAND.cz));
     return .021*Math.min(off, beach) +
       bankRise*(bankHeight + rolling*.24) +
       inlandRise*(plateau - bankHeight + rolling*(.55 + .35*lane) + knoll + rim + mountain + ridgeNoise) +
@@ -5702,9 +5702,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       }
       if (HEADLAND) {
         c.copy(wet).lerp(dry,smooth(1,7,d)).lerp(dune,smooth(9,16,d)).lerp(field,smooth(18,58,d));
-        const cell=hash2(Math.floor((x+44)/72),Math.floor((z+150)/58));
-        const patch=cell<.34?wheat:cell<.67?patchGreen:plough;
-        c.lerp(patch,interiorField(x,z)*.40);
+        c.lerp(patchGreen,interiorField(x,z)*.18);
         c.lerp(meadow,smooth(46,145,d)*smooth(.36,.79,fieldCover(x,z))*.28);
       } else {
         c.copy(wet).lerp(dry,smooth(1,38,d)).lerp(dune,smooth(36,92,d)).lerp(field,smooth(90,173,d));
@@ -5764,6 +5762,8 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     // Keep coarse triangles from cutting through a pad on a steep slope.
     const padX=OPEN_MOUNT_PAD.width/2+2,padZ=OPEN_MOUNT_PAD.depth/2+2;
     for(const {x,z,bunker} of MOUNTS) if(!bunker) addPatch(x-padX,x+padX,z-padZ,z+padZ);
+    /* 统一使用整块地形网格，避免局部加密块产生方形色差。 */
+    patches.clear();
 
     const indices=[],original=land.index.array,coarseStarts=new Map(),fineStarts=new Map();
     for(let i=0;i<rows*columns;i++) {
