@@ -2135,7 +2135,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
   const ZS = window.ZS;
   const {shouldLeaveMount,canClaimMount,nearestTrench,updateSectorOrder,sectorDemand,squadMovement,
     canJoinFieldSquad,updateFieldSquads}=window.NormandySoldierDecisions;
-  const W = 704, D = 448, STEP = 128, SEA = 0;
+  const W = 880, D = 560, STEP = 128, SEA = 0;
   const TEAM = ['美军登陆方', '德军守备方'];
   const COLOR = ['#a7ddae', '#f2ab87'];
   const PHASE = ['', '环岛争夺', '全面争夺'];
@@ -2373,6 +2373,26 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     const lane=trench.x<-70?0:trench.x>90?2:1;
     SECTOR_COVER[lane][1].push(trench);
   }
+  /* 总部正门（南门）前的多层阻击壕：横壕与斜向交通壕交替 */
+  const GATE_TRENCHES=[
+    [-122,78,18,1,.08],[-62,86,16,-1,-.06],[0,74,18,1,.05],[62,86,16,-1,.08],[122,78,18,1,-.05],
+    [-100,112,20,-1,.12],[-30,120,18,1,-.09],[40,116,20,-1,.10],[110,112,18,1,-.07],
+    [-70,150,22,1,.09],[10,158,20,-1,-.07],[80,150,22,1,.08],
+    [-130,190,18,1,.11],[0,200,20,-1,.06],[130,190,18,1,-.10],
+  ].map(([x,z,length,side,slope])=>trenchSegment(x,z,1,side,length,1.82,slope,0));
+  const GATE_CROSS=[
+    [-142,104,20,1],[-76,138,16,-1],[-26,176,14,1],
+    [142,104,20,-1],[76,138,16,1],[26,176,14,-1],
+  ].map(([x,z,length,side])=>trenchSegment(x,z,1,side,length,1.8,0,Math.PI/2));
+  /* 南滩通道至正门之间的连续阻击壕 */
+  const SOUTH_APPROACH_TRENCHES=[
+    [-150,224,18,1,.08],[-75,232,16,-1,-.07],[0,220,18,1,.05],[75,232,16,-1,.07],[150,224,18,1,-.08],
+    [-120,260,20,-1,.10],[-40,266,18,1,-.08],[40,266,18,-1,.08],[120,260,20,1,-.10],
+    [-80,306,22,1,.10],[0,314,20,-1,-.06],[80,306,22,1,.08],
+  ].map(([x,z,length,side,slope])=>trenchSegment(x,z,1,side,length,1.76,slope,0));
+  for(const trench of GATE_TRENCHES) SECTOR_COVER[1][1].push(trench);
+  for(const trench of GATE_CROSS) SECTOR_COVER[1][1].push(trench);
+  for(const trench of SOUTH_APPROACH_TRENCHES) SECTOR_COVER[1][1].push(trench);
   const SECTOR_POSTS=SECTOR_COVER.map((teams,lane)=>teams.map(trenches=>trenches.filter(({x,z})=>
     Math.hypot(x-POINTS[lane].x,z-POINTS[lane].z)<29)));
   const ATTACK_HOLD_POSTS=SECTOR_POSTS.map((teams,lane)=>teams[1].filter(({x,z})=>
@@ -2447,7 +2467,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
   const PLAYER_WEAPONS={...WEAPON,...ARMORY.firearms};
   /* ---- 海岛要塞：环岛滩头 + 中央山地（外观版，坐标不变） ---------------- */
   const HEADLAND = true;
-  const ISLAND = { cx: 0, cz: 0, rx: 550, rz: 340 };
+  const ISLAND = { cx: 0, cz: 0, rx: 660, rz: 408 };
   const ISLAND_RIM = angle => 1 + .18*Math.sin(angle*3+.6) + .10*Math.sin(angle*5-1.1) +
     .06*Math.sin(angle*8+2.2) + .035*Math.sin(angle*13+.4) -
     .20*Math.exp(-(((angle+2.05)/.26)**2)) +
@@ -2500,14 +2520,18 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     /* 中央山地制高点：重机枪交叉火力 */
     { x: -330, z: 90, w: 9.0, h: 5.6 }, { x: 330, z: -80, w: 9.0, h: 5.6 },
     { x: 0, z: -180, w: 8.2, h: 5.3 }, { x: 0, z: 180, w: 8.2, h: 5.3 },
+    /* 总部南门两侧前进碉堡 */
+    { x: -92, z: 58, w: 6.8, h: 4.4 }, { x: 92, z: 58, w: 6.8, h: 4.4 },
+    { x: -156, z: 104, w: 6.2, h: 4.0 }, { x: 156, z: 104, w: 6.2, h: 4.0 },
   ];
+  const boatStart=angle=>{const p=islandPoint(angle,-25);return [p.x,p.z];};
   const BOATS = [
-    [islandPoint(Math.PI/2+.20,-25).x,410],
-    [islandPoint(Math.PI/2+.10,-25).x,415],
-    [0,420],
-    [islandPoint(Math.PI/2-.10,-25).x,415],
-    [islandPoint(Math.PI/2-.20,-25).x,410],
-    [islandPoint(Math.PI/2-.30,-25).x,400],
+    boatStart(Math.PI/2+.20),
+    boatStart(Math.PI/2+.10),
+    boatStart(Math.PI/2),
+    boatStart(Math.PI/2-.10),
+    boatStart(Math.PI/2-.20),
+    boatStart(Math.PI/2-.30),
   ];
   const BOAT_LANES=[[0,1],[2,3],[4,5]];
   const BOAT_ARRIVALS=[14.55,13.25,13.55,13.4,14.7,14.85];
@@ -2553,7 +2577,11 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
   MOUNTS.push(
     { x:-39,z:38,team:1,nest:true }, { x:39,z:38,team:1,nest:true },
     { x:-48,z:4,team:1,nest:true }, { x:48,z:4,team:1,nest:true },
-    { x:-24,z:-49,team:1,nest:true }, { x:24,z:-49,team:1,nest:true }
+    { x:-24,z:-49,team:1,nest:true }, { x:24,z:-49,team:1,nest:true },
+    /* 总部南门正面交叉火力 */
+    { x:-105,z:95,team:1,nest:true }, { x:105,z:95,team:1,nest:true },
+    { x:-45,z:136,team:1,nest:true }, { x:45,z:136,team:1,nest:true },
+    { x:0,z:178,team:1,nest:true }
   );
   for(let i=0;i<6;i++) MOUNTS.push({x:704,z:448,team:i<3?0:1,portable:true,deployed:false,floor:0,pivotY:1.05,padBottom:0});
   for(let team=0;team<2;team++) MOUNTS.push({x:704,z:448,team,portable:true,playerOnly:true,deployed:false,floor:0,pivotY:1.05,padBottom:0});
@@ -2578,6 +2606,9 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     {x:300,z:235,name:'东南滩二线守备队'},
     {x:-125,z:282,name:'南滩后方警戒班'},
     {x:125,z:282,name:'南滩后方警戒班'},
+    {x:-120,z:105,name:'南门西侧阻击组'},
+    {x:120,z:105,name:'南门东侧阻击组'},
+    {x:0,z:155,name:'南门正面阻击组'},
   ];
   BUNKER_SPAWNS.forEach(site=>{
     const bunker=BUNKERS[site.bunker];
@@ -2713,9 +2744,11 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     {x:470,z:40,rx:74,rz:58},{x:-470,z:45,rx:78,rz:60},
     {x:390,z:-150,rx:66,rz:54},{x:-270,z:-140,rx:64,rz:52},
     {x:0,z:-275,rx:98,rz:46},{x:250,z:190,rx:64,rz:50},{x:-260,z:250,rx:66,rz:52},
+    /* 扩大后的南岸侧翼林地 */
+    {x:-238,z:326,rx:88,rz:56},{x:238,z:326,rx:92,rz:58},
   ];
-  const WRECKS = [[-240,340,'tank'],[180,345,'halftrack'],[-100,355,'boat'],[320,300,'boat'],[80,365,'boat'],
-    [-350,320,'boat'],[260,330,'boat']];
+  const WRECKS = [[-240,385,'tank'],[180,390,'halftrack'],[-100,400,'boat'],[320,355,'boat'],[80,410,'boat'],
+    [-350,365,'boat'],[260,375,'boat']];
   function hedgeSegments(x,z,len) {
     const n=Math.max(1,Math.round(len/26)),seg=len/n,out=[];
     for(let i=0;i<n;i++) out.push([x-len/2+seg*(i+.5),seg-5.5]);
@@ -2811,7 +2844,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     const folds = smooth(beach*.5, 40, off)*(1 - smooth(130, 250, off))*
       (.55*Math.sin(x*.091 + z*.035 + Math.sin(z*.058)) + .38*Math.cos(x*.103-z*.126));
     const knoll = 8*Math.exp(-(((x-180)**2)/14000 + ((z+180)**2)/11000));
-    const rim = 5*smooth(340, 480, Math.hypot(x-ISLAND.cx,z-ISLAND.cz));
+    const rim = 5*smooth(408, 560, Math.hypot(x-ISLAND.cx,z-ISLAND.cz));
     return .021*Math.min(off, beach) +
       bankRise*(bankHeight + rolling*.24) +
       inlandRise*(plateau - bankHeight + rolling*(.55 + .35*lane) + knoll + rim + mountain + ridgeNoise) +
@@ -5573,9 +5606,9 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       fragmentShader:[
         'varying vec3 vWorld; uniform float time; uniform vec3 tint;',
         'void main(){vec2 p=vWorld.xz;',
-        'vec2 d=vec2(p.x/550.,p.y/340.); float ang=atan(d.y,d.x), rr=length(d);',
+        'vec2 d=vec2(p.x/660.,p.y/408.); float ang=atan(d.y,d.x), rr=length(d);',
         'float rim=1.+.18*sin(ang*3.+.6)+.10*sin(ang*5.-1.1)+.06*sin(ang*8.+2.2)+.035*sin(ang*13.+.4)-.20*exp(-pow((ang+2.05)/.26,2.))+.14*exp(-pow((ang+.55)/.20,2.))-.12*exp(-pow((ang-2.75)/.22,2.));',
-        'float q=rr/rim; float dist=(1.-q)*340.;',
+        'float q=rr/rim; float dist=(1.-q)*408.;',
         'float fade=smoothstep(-1.,22.,dist); float w=sin(p.y*.24+p.x*.023+time*1.28+sin(p.x*.046)*.70);',
         'float rip=sin(p.x*.27+p.y*.51+time*.7)*.065;',
         'float foam=smoothstep(.70,.95,w)*(1.-smoothstep(1.,26.,dist))*smoothstep(-1.,1.,dist);',
