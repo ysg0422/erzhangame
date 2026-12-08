@@ -460,6 +460,12 @@ body.commander-mode .n-death, body.commander-mode .n-support { display: none !im
 .n-cross[data-shape="plain"] b, .n-cross[data-shape="fine"] b { display: none; }
 .n-cross[data-shape="ring"] b { width: var(--ring); height: var(--ring); background: none; border: var(--thick) solid currentColor; opacity: .72; }
 .n-cross.aim { --gap: var(--aim-gap); opacity: calc(var(--alpha) * .92); filter: drop-shadow(0 0 .4px #0b0e0a); }
+.n-cross.iron { --gap: 3px; --len: 4.5px; --thick: 1px; --dot: 1.8px; opacity: .96; filter: drop-shadow(0 0 1px #0b0e0a); }
+.n-cross.iron::before, .n-cross.iron::after, .n-cross.iron i { display: block; }
+.n-cross.iron b {
+  width: 2px; height: 2px; display: block; background: #fff1bd;
+  box-shadow: 0 0 0 1px #151a12, 0 0 4px #000;
+}
 .n-kill-confirm { position: absolute; top: calc(50% + 45px); left: 50%; translate: -50% 0; color: #ffdf9a; border-bottom: 1px solid #e6b970; background: #181b17dc; padding: 4px 11px; font-size: 13px; font-weight: 800; white-space: nowrap; letter-spacing: .06em; }
 .wide-map .n-kill-confirm, .weapon-wheel-open .n-kill-confirm { visibility: hidden; }
 .n-scope { position: absolute; inset: 0; opacity: 0; transition: opacity .12s linear; pointer-events: none;
@@ -7578,7 +7584,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     const sightX=-.045-spec.aimX*HANDHELD_MODEL_SCALE;
     const sightY=-HANDHELD_MODEL_Y-HANDHELD_MODEL_SCALE*spec.aimY-.002;
     view.position.set(mix(.225,sightX,aim)+wave*(1-aim)+.02*run-.13*ready,
-      mix(-.249,sightY,aim)+(bob*.58+.019*crouch)*sway-.09*run+(clipLoad?-.025:pistol?.153:.134)*ready,
+      mix(-.249,sightY,aim)+(bob*.58+.019*crouch)*sway-.09*run+(clipLoad?-.025:pistol?.153:.134)*ready-.03*aim,
       mix(pistol?-.34:-.33,gun.scope?-.28:pistol?-.38:-.44,aim)+recoil.travel*mix(1,.70,aim)+.060*run+(clipLoad?.045:-.072)*ready);
     view.rotation.set(recoil.lift*mix(1,.66,aim)+(clipLoad?.18:.16)*ready+.26*run,
       (clipLoad?-.26:.20)*ready-.17*run+recoil.side,
@@ -10729,9 +10735,10 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     if(gunId&&refs.cross.dataset.gun!==gunId) applyReticle(refs.cross,gunId);
     const usingIronSights=live&&!p.grenadeSelected&&!gun.scope&&state.scope>.48;
     const scoped=!!(gun?.scope&&state.scope>.73);
+    refs.cross.classList.toggle('iron',!!usingIronSights);
     refs.scope.classList.toggle('on',scoped);
     if(scoped&&refs.scope.dataset.reticle!==gun.reticle) refs.scope.dataset.reticle=gun.reticle;
-    refs.cross.hidden=!live||p.sprinting||mapOpen||usingIronSights||scoped;
+    refs.cross.hidden=!live||p.sprinting||mapOpen||scoped;
     refs.damage.style.opacity=String(Math.max(0,1-(t-state.hitTime)*3.2)*.66);
     for(const point of battle.points) {
       const marker=refs.markers[point.i];
