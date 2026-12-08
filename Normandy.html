@@ -2209,13 +2209,13 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     [97,-35,11,9,3.6,'signals'],
   ];
   const WEST_OUTPOSTS=[
-    {name:'西滩哨站',x:-338,z:-62,w:36,d:24,buildings:[
+    {name:'西滩哨站',x:-312,z:-56,w:36,d:24,buildings:[
       [-8,-5,11,7,3.8,'signals'],[8,-4,10,7,3.1,'barracks'],
     ],crates:[[-11,4],[11,4]]},
-    {name:'西北补给站',x:-300,z:-200,w:92,d:66,buildings:[
+    {name:'西北补给站',x:-288,z:-200,w:92,d:66,buildings:[
       [-24,-16,28,14,5.4,'garage'],[18,-16,22,13,4.8,'stores'],
     ],crates:[]},
-    {name:'西北驻地',x:-240,z:-190,w:46,d:30,buildings:[
+    {name:'西北驻地',x:-215,z:-198,w:46,d:30,buildings:[
       [-12,-6,14,8,3.8,'barracks'],[10,-6,13,8,3.5,'medical'],[14,6,9,6,3.1,'stores'],
     ],crates:[[-13,5],[-16,7]]},
   ].map(site=>{
@@ -2438,7 +2438,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     {name:'中央兵站',x:72,z:8,lane:1},
     {name:'西侧军营',x:-86,z:22,lane:0},
     {name:'西岸补给站',x:-338,z:-62,lane:0},
-    {name:'西北补给站',x:-300,z:-200,lane:0},
+    {name:'西北补给站',x:-288,z:-200,lane:0},
     {name:'西北驻地',x:-240,z:-190,lane:0},
     {name:'东侧补给站',x:101,z:28,lane:2},
     {name:'东侧车库',x:48,z:-2,lane:2},
@@ -2713,8 +2713,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     [-107,-155,11,7], [-90,-178,8,7], [-72,-159,8,6], [-124,-193,10,8],
     [-55,-182,8,6], [-122,-217,9,7], [-76,-223,10,7], [-49,-211,7,7],
     [167,-232,10,7], [185,-220,8,6], [194,-245,10,7], [213,-227,9,9],
-    [148,-250,9,8], [174,-267,8,7], [-316,-104,10,7], [-333,-127,8,7],
-    [-351,-110,10,6], [-278,-122,8,6],
+    [148,-250,9,8], [174,-267,8,7],
     /* C 点村落：房舍放在南/东侧，北面留出进攻正面 */
     [130,-195,9,7], [150,-214,8,7], [232,-212,9,7], [240,-186,8,6],
     [146,-205,9,8], [212,-208,10,7], [236,-198,8,6],
@@ -3210,9 +3209,14 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     for(let i=0;i<count;i++) {
       const angle=groveRandom()*Math.PI*2,r=Math.sqrt(groveRandom());
       const x=grove.x+cos(angle)*r*grove.rx,z=grove.z+sin(angle)*r*grove.rz;
-      if(coastOff(x,z)<16||baseTerrain(x,z)<SEA+.55) continue;
+      if(coastOff(x,z)<28||baseTerrain(x,z)<SEA+.55) continue;
+      const slope=Math.abs(baseTerrain(x+2.8,z)-baseTerrain(x-2.8,z))+
+        Math.abs(baseTerrain(x,z+2.8)-baseTerrain(x,z-2.8));
+      if(slope>4.2) continue;
       if(TREE_CLEARINGS.some(c=>((x-c.x)/c.rx)**2+((z-c.z)/c.rz)**2<1)) continue;
-      if(Math.abs(trenchDepth(x,z))>.13||blocked(x,z,grove.hq?2.45:2)||
+      if(HOUSES.some(([hx,hz,hw,hd])=>Math.abs(x-hx)<hw/2+8&&Math.abs(z-hz)<hd/2+8)) continue;
+      if(INLAND_BUILDINGS.some(([hx,hz,hw,hd])=>Math.abs(x-hx)<hw/2+8&&Math.abs(z-hz)<hd/2+8)) continue;
+      if(Math.abs(trenchDepth(x,z))>.13||blocked(x,z,grove.hq?4.8:4.3)||
          WEST_OUTPOSTS.some(site=>outpostEdge(site,x,z)<3)||
          INLAND_RUINS.some(([rx,rz,w,d])=>Math.abs(x-rx)<w/2+2&&Math.abs(z-rz)<d/2+2)||
          (grove.hq||Math.abs(x-HQ.x)<95&&Math.abs(z-HQ.z)<90)&&hqTreeGap(x,z)||
@@ -5736,7 +5740,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     land.setAttribute('color',new THREE.BufferAttribute(color,3));
   }
   function surface(resources) {
-    const columns=W/2,rows=D/2,tile=4,detail=6;
+    const tile=3, columns=Math.round(W*2/tile), rows=Math.round(D*2/tile), detail=6;
     const land=new THREE.PlaneGeometry(W*2,D*2,columns,rows);
     land.rotateX(-Math.PI/2);
     shapeGround(land,columns+1);
@@ -6266,10 +6270,16 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       }
     }
     for(const [x,z,w,d,h] of OUTPOST_WALLS) {
-      const y=baseTerrain(x,z);
-      foundation(x,y,z,w,d,resources.concrete);
-      box(resources.wall,x,y+h/2,z,w,h,d);
-      box(resources.concrete,x,y+h-.09,z,w+.16,.18,d+.16);
+      const alongX=w>d,span=alongX?w:d,pieces=Math.max(1,Math.ceil(span/4));
+      for(let i=0;i<pieces;i++) {
+        const offset=((i+.5)/pieces-.5)*span;
+        const px=x+(alongX?offset:0),pz=z+(alongX?0:offset);
+        const sw=alongX?span/pieces:w,sd=alongX?d:span/pieces;
+        const y=baseTerrain(px,pz);
+        foundation(px,y,pz,sw,sd,resources.concrete);
+        box(resources.wall,px,y+h/2,pz,sw,h,sd);
+        box(resources.concrete,px,y+h-.09,pz,sw+.16,.18,sd+.16);
+      }
     }
     for(const [x,z,w,d,h] of OUTPOST_CRATES) {
       const y=baseTerrain(x,z);
@@ -6942,7 +6952,9 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       const a=hillRandom()*Math.PI*2,r=.28+hillRandom()*.62;
       const x=h.x+Math.cos(a)*r*h.rx,z=h.z+Math.sin(a)*r*h.rz;
       const y=terrain(x,z);
-      if(y<38||blocked(x,z,1.2)||Math.abs(trenchDepth(x,z))>.2) continue;
+      if(y<38||blocked(x,z,1.2)||Math.abs(trenchDepth(x,z))>.2||
+        WEST_OUTPOSTS.some(site=>outpostEdge(site,x,z)<5)||
+        HOUSES.some(([hx,hz,hw,hd])=>Math.abs(x-hx)<hw/2+4&&Math.abs(z-hz)<hd/2+4)) continue;
       const size=1.4+hillRandom()*3.8;
       mountainRocks.push([x,y+size*.3,z,size,size*(.55+hillRandom()*.55),size,hillRandom()*3.14]);
     }
