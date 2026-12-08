@@ -24,12 +24,21 @@
     let best = null;
     let closest = reach ** 2;
     for (const trench of trenches) {
-      const along = ((bot.x - trench.x) + (bot.z - trench.z) * trench.slope) / (1 + trench.slope ** 2);
+      const vertical = !!trench.vertical;
+      const along = vertical
+        ? ((bot.z - trench.z) + (bot.x - trench.x) * trench.slope) / (1 + trench.slope ** 2)
+        : ((bot.x - trench.x) + (bot.z - trench.z) * trench.slope) / (1 + trench.slope ** 2);
       const half = trench.length - 3.8;
       const offset = Math.max(-half, Math.min(half, along));
-      const z = trench.z + offset * trench.slope;
-      if (z - bot.z > maxRearward) continue;
-      const distance = distanceSquared(bot.x, bot.z, trench.x + offset, z);
+      if (!vertical) {
+        const z = trench.z + offset * trench.slope;
+        if (z - bot.z > maxRearward) continue;
+      }
+      const zigzag = 1 - Math.abs(((offset + 24) % 12 + 12) % 12 - 6) / 3;
+      const perp = offset * trench.slope + zigzag * (trench.slope ? .92 : 1.35);
+      const x = vertical ? trench.x + perp : trench.x + offset;
+      const z = vertical ? trench.z + offset : trench.z + perp;
+      const distance = distanceSquared(bot.x, bot.z, x, z);
       if (distance < closest) {
         best = trench;
         closest = distance;

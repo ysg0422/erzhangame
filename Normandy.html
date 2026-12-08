@@ -2220,12 +2220,18 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       buildings:site.buildings.map(([dx,dz,...spec])=>[x+dx,z+dz,...spec]),
       crates:site.crates.map(([dx,dz])=>[x+dx,z+dz,1.6,1.2,1.05])};
   });
-  const INLAND_BUILDINGS=HQ_BUILDINGS.concat(WEST_OUTPOSTS.flatMap(site=>site.buildings));
+  const NORTH_CAMP={x:0,z:-232};
+  const NORTH_CAMP_BUILDINGS=[
+    [-13,-232,11,8,3.8,'barracks'],[13,-232,10,7,3.5,'barracks'],[0,-244,8,6,3.2,'barracks'],
+  ];
+  const INLAND_BUILDINGS=HQ_BUILDINGS.concat(WEST_OUTPOSTS.flatMap(site=>site.buildings),NORTH_CAMP_BUILDINGS);
   const WEST_SUPPLY={x:WEST_OUTPOSTS[1].x,z:WEST_OUTPOSTS[1].z,label:'西北补给站',radius:32};
   const TREE_CLEARINGS=[
     {x:WEST_SUPPLY.x,z:WEST_SUPPLY.z,rx:52,rz:38},
     {x:302,z:-94,rx:58,rz:42},
     {x:0,z:222,rx:40,rz:28},
+    {x:NORTH_CAMP.x,z:NORTH_CAMP.z,rx:42,rz:32},
+    {x:460,z:155,rx:55,rz:40},
   ];
   const OUTPOST_WALLS=WEST_OUTPOSTS.flatMap(site=>site.walls);
   const OUTPOST_CRATES=WEST_OUTPOSTS.flatMap(site=>site.crates);
@@ -2257,17 +2263,21 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     { name: '南滩通道', x: 0, z: 205 },
     { name: '东岭高地', x: 300, z: -25 },
   ];
-  function trenchSegment(x,z,team,side,length=20,depth=1.20,slope=0) {
-    const reach=6+Math.abs(slope)*length;
-    return {x,z,team,side,length,depth,slope,minX:Math.floor((x-length-1)/8)*8,maxX:Math.ceil((x+length+1)/8)*8,
-      minZ:Math.floor((z-reach)/8)*8,maxZ:Math.ceil((z+reach)/8)*8};
+  function trenchSegment(x,z,team,side,length=20,depth=1.20,slope=0,angle=0) {
+    const vertical=Math.abs(Math.sin(angle))>.5;
+    const finalSlope=vertical?0:slope;
+    const reach=6+Math.abs(finalSlope)*length;
+    const halfX=vertical?reach:length+1,halfZ=vertical?length+1:reach;
+    return {x,z,team,side,length,depth,slope:finalSlope,angle,vertical,
+      minX:Math.floor((x-halfX-1)/8)*8,maxX:Math.ceil((x+halfX+1)/8)*8,
+      minZ:Math.floor((z-halfZ-1)/8)*8,maxZ:Math.ceil((z+halfZ+1)/8)*8};
   }
   const TRENCHES=POINTS.map((p,lane)=>[1,-1].map((side,team)=>{
     const x=p.x+side*2;
     const front=Math.round((p.z+side*14)/8)*8-(team===0&&lane===0?8:0);
     const rearOffset=team===1?[26,0,-7][lane]:0;
     return [front,front+side*16].map((z,index)=>
-      trenchSegment(x+index*rearOffset,z,team,side,team===1&&lane===2&&index===1?12:20));
+      trenchSegment(x+index*rearOffset,z,team,side,team===1&&lane===2&&index===1?12:20,1.20,0,lane===1?0:Math.PI/2));
   }));
   const FLANK_TRENCHES=[
     [[-260,16,15],[-185,0,13],[-263,-8,16],[-169,-27,13],[-238,-42,18],[-190,-50,14]],
@@ -2323,7 +2333,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     const extras=team===0?APPROACH_TRENCHES[lane]:FLANK_TRENCHES[lane].concat(HIGH_TRENCHES[lane]);
     const side=team===0?1:-1;
     const cover=extras.concat(INLAND_TRENCHES[lane][team],REAR_TRENCHES[lane][team]);
-    return main.concat(cover.map(([x,z,length,slope])=>trenchSegment(x,z,team,side,length,1.38,slope)));
+    return main.concat(cover.map(([x,z,length,slope])=>trenchSegment(x,z,team,side,length,1.38,slope,lane===1?0:Math.PI/2)));
   }));
   /* 补充战壕：中央炮台环形阵地 + 崖缘/纵深据点，按最近据点分到三路 */
   const EXTRA_TRENCHES=[
@@ -2344,7 +2354,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     /* 南滩三路接近壕沟 */
     [-52,242,15,1,.08],[52,242,15,-1,.08],[-36,208,14,1,-.08],[36,208,14,-1,-.08],
     [-18,170,12,1,.1],[18,170,12,-1,.1],
-  ].map(([x,z,length,side,slope])=>trenchSegment(x,z,1,side,length,1.36,slope));
+  ].map(([x,z,length,side,slope])=>trenchSegment(x,z,1,side,length,1.36,slope,(x<-70||x>90)?Math.PI/2:0));
   for(const trench of EXTRA_TRENCHES){
     const lane=trench.x<-70?0:trench.x>90?2:1;
     SECTOR_COVER[lane][1].push(trench);
@@ -2357,6 +2367,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
   const trenchList=SECTOR_COVER.flat(2).concat(WEST_OUTPOSTS.map(site=>site.trench));
   const GERMAN_BASES=[
     {name:'中央军营',x:-24,z:8,lane:1},
+    {name:'北岭军营',x:NORTH_CAMP.x,z:NORTH_CAMP.z,lane:1},
     {name:'中央兵站',x:72,z:8,lane:1},
     {name:'西侧军营',x:-86,z:22,lane:0},
     {name:'西岸补给站',x:-338,z:-62,lane:0},
@@ -2367,12 +2378,16 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
   ];
   const DEFENDER_RESPAWNS=[
     [['西岸后备阵地',-430,120],['西岭纵深战壕',-360,20],['西南高地战壕',-300,180],['西岸北部阵地',-430,-100]],
-    [['南滩后备战壕',0,300],['中央纵深战壕',0,150],['北岭战壕',0,-260],['总部北侧阵地',-120,-300]],
+    [['南滩后备战壕',0,300],['中央纵深战壕',0,150],['北岭战壕',0,-260],['北岭军营',0,-232],['总部北侧阵地',-120,-300]],
     [['东岸后备阵地',430,120],['东岭纵深战壕',360,20],['东南高地战壕',300,180],['东岸北部阵地',430,-100]],
   ].map(sites=>sites.map(([name,x,z])=>{
     const trench=trenchList.find(t=>t.team===1&&t.x===x&&t.z===z)||
       WEST_OUTPOSTS.find(site=>site.x===x&&site.z===z)?.trench;
-    return {name,positions:[0,-6,6,-12,12].map(offset=>[x+offset,trench?trenchCenter(trench,x+offset):z])};
+    return {name,positions:[0,-6,6,-12,12].map(offset=>{
+      if(!trench) return [x+offset,z];
+      const p=trenchPoint(trench,offset);
+      return [p.x,p.z];
+    })};
   }));
   const DEEP_RESPAWNS=[
     {name:'西岸后撤点',positions:[[-460,20],[-440,60],[-420,80]]},
@@ -2538,8 +2553,11 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     {x:-230,z:190,name:'西南高地小队'},
     {x:230,z:190,name:'东南高地小队'},
     {x:390,z:80,name:'东岸滩头哨位'},
+    {x:430,z:145,name:'东岸渔村守备班'},
+    {x:360,z:-135,name:'东岭东侧哨位'},
     {x:-390,z:80,name:'西岸滩头哨位'},
-    {x:0,z:-250,name:'北岭警戒班'},
+    {x:0,z:-214,name:'北岭驻军'},
+    {x:-18,z:-244,name:'北岭警戒班'},
   ];
   BUNKER_SPAWNS.forEach(site=>{
     const bunker=BUNKERS[site.bunker];
@@ -2608,6 +2626,28 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     /* C 点村落：房舍放在南/东侧，北面留出进攻正面 */
     [130,-195,9,7], [150,-214,8,7], [232,-212,9,7], [240,-186,8,6],
     [146,-205,9,8], [212,-208,10,7], [236,-198,8,6],
+    /* 南岸渔村：滩头两侧的石屋与院落 */
+    [-150,245,10,7],[-170,258,9,7],[-132,262,8,6],[-120,242,9,7],[-185,240,8,6],
+    [145,248,10,7],[165,260,9,7],[128,265,8,6],[182,240,8,6],
+    /* 东岸小村与北岸农舍 */
+    [430,130,10,7],[446,112,8,6],[412,115,9,7],[425,92,8,6],
+    [485,55,9,7],[505,35,8,6],[465,30,8,6],
+    [375,-125,9,7],[355,-150,8,6],[395,-155,8,6],
+    [340,85,9,7],[365,65,8,6],
+    /* 东岸渔村：海边石屋群 */
+    [455,155,9,7],[470,140,8,6],[480,165,8,6],[440,172,8,6],
+    [-115,-222,11,8],[-98,-240,8,7],[112,-225,10,7],[128,-242,8,6],
+    /* 中央道路两侧的零散农舍 */
+    [195,55,9,7],[210,72,8,6],[178,78,8,6],[-220,58,9,7],[-238,74,8,6],
+  ];
+  const CHAPELS=[[-205,158],[255,155],[465,158]];
+  const WINDMILLS=[[210,178],[-245,182],[400,175]];
+  /* 低矮石墙围出农院，也给步兵提供可蹲伏的矮掩体 */
+  const FARM_WALLS=[
+    [-150,232,27,1.2,1.45],[-150,278,27,1.2,1.45],[-190,255,1.2,45,1.45],[-110,255,1.2,45,1.45],
+    [145,236,26,1.2,1.45],[145,278,26,1.2,1.45],[184,257,1.2,42,1.45],[106,257,1.2,42,1.45],
+    [430,146,31,1.2,1.45],[430,78,31,1.2,1.45],[458,112,1.2,34,1.45],[402,112,1.2,34,1.45],
+    [-115,-207,22,1.2,1.45],[-115,-255,22,1.2,1.45],
   ];
   /* 诺曼底树篱田：成排的 bocage，留缺口给步兵穿插 */
   const HEDGES = [
@@ -2783,23 +2823,28 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     }
     return naturalTerrain(x,z);
   }
-  function trenchCenter(trench,x) {
-    const offset=x-trench.x;
-    const zigzag=1-Math.abs(((offset+24)%12+12)%12-6)/3;
-    return trench.z+offset*trench.slope+zigzag*(trench.slope?.92:1.35);
+  function trenchPoint(trench,along,offset=0) {
+    const zigzag=1-Math.abs(((along+24)%12+12)%12-6)/3;
+    const perp=along*trench.slope+zigzag*(trench.slope?.92:1.35)+offset;
+    return trench.vertical?{x:trench.x+perp,z:trench.z+along}:{x:trench.x+along,z:trench.z+perp};
+  }
+  function trenchCenter(trench,along) {
+    return trench.vertical?trenchPoint(trench,along).x:trenchPoint(trench,along).z;
   }
   function trenchDepth(x,z) {
     const nearby=trenchCells.get(trenchCellKey(Math.floor(x/8),Math.floor(z/8)));
     if(!nearby) return 0;
     let depth=0,bank=0;
     for(const trench of nearby) {
-      const dx=Math.abs(x-trench.x);
-      if(dx>=trench.length||Math.abs(z-trench.z-(x-trench.x)*trench.slope)>=5.1) continue;
-      const offset=z-trenchCenter(trench,x),dz=Math.abs(offset);
-      const taper=1-smooth(trench.length-3.8,trench.length,dx);
+      const along=trench.vertical?z-trench.z:x-trench.x;
+      if(Math.abs(along)>=trench.length) continue;
+      const point=trenchPoint(trench,along);
+      const offset=trench.vertical?x-point.x:z-point.z,dz=Math.abs(offset);
+      if(dz>=5.1) continue;
+      const taper=1-smooth(trench.length-3.8,trench.length,Math.abs(along));
       const shelf=(1-smooth(.19,.88,Math.abs(offset+trench.side*1.16)))*.34;
       depth=Math.max(depth,(trench.depth-shelf)*(1-smooth(1.06,2.58,dz))*taper);
-      const opening=(1-smooth(.72,1.66,Math.abs(((x-trench.x+24)%8+8)%8-4)));
+      const opening=(1-smooth(.72,1.66,Math.abs(((along+24)%8+8)%8-4)));
       bank=Math.max(bank,.22*(1-opening)*(1-smooth(.14,.92,Math.abs(offset+trench.side*2.72)))*taper);
     }
     return depth-bank;
@@ -2897,7 +2942,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     ]};
   }
 
-  const blockage=[],walkBlockage=new Map(),sandbagBlockage=[];
+  const blockage=[],walkBlockage=new Map(),sandbagBlockage=[],COVER_POSTS=[];
   const woodland=new Map(),hedgePlants=new Map(),treeTrunks=new Map(),treeKey=(x,z)=>x+z*512;
   const WALK_CELL=16,MAX_WALK_PAD=4.6;
   const walkKey=(column,row)=>column+row*256;
@@ -2937,6 +2982,9 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     return [b,{x:b.x,z:b.z+z,w,d,parts,solid,door}];
   }));
   HOUSES.forEach(([x,z,w,d]) => obstacle(x,z,w,d,5));
+  CHAPELS.forEach(([x,z]) => { obstacle(x,z,12,7,5.8);obstacle(x+5.2,z-1.4,5,5,10.2); });
+  WINDMILLS.forEach(([x,z]) => obstacle(x,z,6.6,6.6,10.5));
+  FARM_WALLS.forEach(([x,z,w,d,h]) => cover(x,z,w,d,h));
   for(const [x,z,w,d,h] of INLAND_BUILDINGS.concat(OUTPOST_WALLS,OUTPOST_CRATES)) obstacle(x,z,w,d,h);
   for(const [x,z,w,d,h] of RUIN_WALLS) obstacle(x,z,w,d,h);
   const hedgeRandom=generator(73182);
@@ -3196,6 +3244,44 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       if(Math.abs(x-b.x)<b.w/2+pad&&Math.abs(z-b.z)<b.d/2+pad) return true;
     }
     return false;
+  }
+  function addCoverPosts(x,z,w,d) {
+    const off=1.45;
+    for(const [px,pz] of [
+      [x-w/2-off,z],[x+w/2+off,z],[x,z-d/2-off],[x,z+d/2+off],
+      [x-w/2-off,z-d/2-off],[x+w/2+off,z-d/2-off],
+      [x-w/2-off,z+d/2+off],[x+w/2+off,z+d/2+off],
+    ]) {
+      if(terrain(px,pz)<=SEA+.2||blocked(px,pz,.45)||blockedCover(px,pz,.45)) continue;
+      COVER_POSTS.push({x:px,z:pz});
+    }
+  }
+  function buildCoverPosts() {
+    COVER_POSTS.length=0;
+    for(const [x,z,w,d] of HOUSES) addCoverPosts(x,z,w,d);
+    for(const [x,z,w,d] of INLAND_BUILDINGS) addCoverPosts(x,z,w,d);
+    for(const [x,z] of CHAPELS) addCoverPosts(x,z,12,7);
+    for(const [x,z] of WINDMILLS) addCoverPosts(x,z,6.6,6.6);
+    for(const [x,z,w,d] of FARM_WALLS) {
+      const along=w>d,span=Math.max(w,d),count=Math.max(2,Math.floor(span/5));
+      for(let i=0;i<count;i++) {
+        const t=((i+.5)/count-.5)*span;
+        for(const side of [-1,1]) {
+          const px=x+(along?t:side*(w/2+1.05));
+          const pz=z+(along?side*(d/2+1.05):t);
+          if(terrain(px,pz)<=SEA+.2||blocked(px,pz,.4)||blockedCover(px,pz,.4)) continue;
+          COVER_POSTS.push({x:px,z:pz});
+        }
+      }
+    }
+  }
+  function nearestBuildingCover(bot,reach) {
+    let best=null,closest=reach*reach;
+    for(const post of COVER_POSTS) {
+      const d=dist2(bot.x,bot.z,post.x,post.z);
+      if(d<closest) {best=post;closest=d;}
+    }
+    return best;
   }
   /* 玩家会被沙袋挡住，AI 只把沙袋当掩体（避免寻路卡死） */
   function movePlayer(actor,x,z) {
@@ -3670,14 +3756,24 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       bot.x=bot.outpostPost.x;bot.z=bot.outpostPost.z;bot.y=terrain(bot.x,bot.z);
       saveActorPose(bot);
     }
+    const northGuardBase=WEST_OUTPOSTS.length*outpostSlots.length;
+    const northSlots=[-4.5,4.5,-9,9];
+    for(const [slot,offset] of northSlots.entries()) {
+      const bot=reserveGuards[northGuardBase+slot];
+      if(!bot) break;
+      const post=openPosition(NORTH_CAMP.x+offset,NORTH_CAMP.z+(slot<2?-6:6));
+      bot.outpostPost=post;
+      bot.x=post.x;bot.z=post.z;bot.y=terrain(bot.x,bot.z);
+      saveActorPose(bot);
+    }
     for(const bot of reserveGuards) {
       if(bot.outpostPost) continue;
       const spawn=defenderReinforcement(bot,bot.squad.lane);
       bot.x=spawn.x;bot.z=spawn.z;bot.y=terrain(bot.x,bot.z);
       saveActorPose(bot);
     }
-    /* 德军开局预备队：20 名留守兵站，等兵站生产后投入，不再“开局零预备” */
-    const germanReservePool=reserveGuards.filter(bot=>!bot.outpostPost).concat(reserveGuards.filter(bot=>bot.outpostPost));
+    /* 德军开局预备队：20 名留守兵站；各据点驻军不抽走 */
+    const germanReservePool=reserveGuards.filter(bot=>!bot.outpostPost);
     let germanReserved=0;
     for(const bot of germanReservePool) {
       if(germanReserved>=20) break;
@@ -4158,21 +4254,22 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       if(seekingCover||bot.postTrench!==trench) {
         const slot=bot.slot,room=trench.length-3.8;
         const formation=((bot.squad.rank*9+slot*4)%23-11)/11*room;
-        const along=((bot.x-trench.x)+(bot.z-trench.z)*trench.slope)/(1+trench.slope**2);
+        const along=trench.vertical?
+          ((bot.z-trench.z)+(bot.x-trench.x)*trench.slope)/(1+trench.slope**2):
+          ((bot.x-trench.x)+(bot.z-trench.z)*trench.slope)/(1+trench.slope**2);
         const entry=along+(slot-1.5)*.8;
         const offset=clamp(seekingCover?entry:formation,-room,room);
         for(const shift of [0,-1.8,1.8,-3.6,3.6]) {
-          const x=trench.x+clamp(offset+shift,-room,room);
-          const z=trenchCenter(trench,x)-(slot%2===0?.75:.22)*trench.side;
-          if(blocked(x,z,.45)) continue;
-          const post={x,z};
+          const point=trenchPoint(trench,clamp(offset+shift,-room,room),-(slot%2===0?.75:.22)*trench.side);
+          if(blocked(point.x,point.z,.45)) continue;
+          const post={x:point.x,z:point.z};
           if(!seekingCover) {bot.postTrench=trench;bot.trenchPost=post;}
           return post;
         }
-        const x=trench.x+offset;
+        const point=trenchPoint(trench,offset);
         if(seekingCover) return null;
         bot.postTrench=trench;
-        bot.trenchPost=openPosition(x,trenchCenter(trench,x));
+        bot.trenchPost=openPosition(point.x,point.z);
       }
       return bot.trenchPost;
     }
@@ -4902,9 +4999,14 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
             const reach=attacking?ATTACK_COVER_REACH:guarding?14:30;
             const cover=nearestTrench(bot,trenchList,reach,dist2,attacking?ATTACK_COVER_BACKSTEP:Infinity);
             bot.coverCheckAt=time+.65+(bot.id%5)*.10;
-            const post=cover&&trenchPost(bot,cover,true);
+            let post=cover&&trenchPost(bot,cover,true),wallPost=false;
+            const wall=nearestBuildingCover(bot,reach);
+            if(wall&&(!post||dist2(bot.x,bot.z,wall.x,wall.z)<dist2(bot.x,bot.z,post.x,post.z))) {
+              post={x:wall.x,z:wall.z};
+              wallPost=true;
+            }
             const distance=post?dist2(bot.x,bot.z,post.x,post.z):Infinity;
-            if(post&&(!attacking||distance<=reach**2&&post.z-bot.z<=ATTACK_COVER_BACKSTEP)) {
+            if(post&&(!attacking||wallPost||distance<=reach**2&&post.z-bot.z<=ATTACK_COVER_BACKSTEP)) {
               const walkTime=Math.sqrt(distance)/2.85;
               post.arriveBy=time+walkTime+2.2;
               bot.coverPost=post;
@@ -5657,20 +5759,21 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
   function trenchLining(resources) {
     const boards=[],bags=[];
     for(const trench of trenchList) for(let i=-trench.length+4;i<=trench.length-4;i++) {
-      const x=trench.x+i,z=trenchCenter(trench,x);
-      const turn=-Math.atan2(trenchCenter(trench,x+.45)-trenchCenter(trench,x-.45),.9);
+      const point=trenchPoint(trench,i),ahead=trenchPoint(trench,i+.45);
+      const turn=-Math.atan2(ahead.z-point.z,ahead.x-point.x);
       for(const side of [-1,1]) {
-        const edge=z+side*1.60,base=terrain(x,edge);
-        boards.push([x,base+.16,edge,1.11,.29,.10,turn]);
-        if(i%3===0) boards.push([x,base+.21,edge-side*.09,.10,.67,.12,turn]);
+        const edge=trenchPoint(trench,i,side*1.28),inner=trenchPoint(trench,i,side*1.17);
+        const base=terrain(edge.x,edge.z);
+        boards.push([edge.x,base-.22,edge.z,1.12,.74,.08,turn]);
+        if(i%3===0) boards.push([inner.x,base+.02,inner.z,.11,.92,.11,turn]);
       }
-      if(i%8>=1&&i%8<=3&&Math.abs(i)<trench.length-6) {
-        const lip=z-trench.side*2.95;
-        bags.push([x,terrain(x,lip)+.13,lip,1.06,.24,.53,turn]);
+      if(i%12>=1&&i%12<=2&&Math.abs(i)<trench.length-6) {
+        const lip=trenchPoint(trench,i,-trench.side*2.95);
+        bags.push([lip.x,terrain(lip.x,lip.z)+.10,lip.z,1.02,.20,.48,turn]);
       }
     }
     batch(resources.group,resources.pool.box,resources.timber,boards);
-    batch(resources.group,resources.pool.sack,resources.sandbag,bags);
+    batch(resources.group,resources.pool.sack,resources.earth,bags);
   }
   function collapseParts(group) {
     const sets=new Map();
@@ -5836,13 +5939,13 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
   }
   function addFoundation(resources,group,groundHeight,x,z,width,depth) {
     const base=group.position.y;
-    const bottom=groundContact(groundHeight,group.position.x+x,group.position.z+z,width/2,depth/2)-.24;
-    const height=Math.max(.35,base-bottom+.20);
-    yardBox(resources,group,x,.20-height/2,z,width,height,depth,resources.wall);
+    const bottom=groundContact(groundHeight,group.position.x+x,group.position.z+z,width/2,depth/2)-2.2;
+    const height=Math.max(.7,base-bottom+.15);
+    yardBox(resources,group,x,.12-height/2,z,width+ .16,height,depth+.16,resources.concrete);
   }
   function house(resources,groundHeight,entry,i) {
     const [x,z,w,d]=entry,y=terrain(x,z);
-    const group=new THREE.Group();group.position.set(x,y-.34,z);resources.group.add(group);
+    const group=new THREE.Group();group.position.set(x,y,z);resources.group.add(group);
     const box=(x,y,z,w,h,d,mat,rot)=>yardBox(resources,group,x,y,z,w,h,d,mat,rot);
     const h=3.8+i%3*.62;
     addFoundation(resources,group,groundHeight,0,0,w,d);
@@ -5861,7 +5964,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     collapseParts(group);return group;
   }
   function church(resources,groundHeight,x,z) {
-    const y=terrain(x,z),group=new THREE.Group();group.position.set(x,y-.3,z);resources.group.add(group);
+    const y=terrain(x,z),group=new THREE.Group();group.position.set(x,y,z);resources.group.add(group);
     const box=(x,y,z,w,h,d,mat,rot)=>yardBox(resources,group,x,y,z,w,h,d,mat,rot);
     addFoundation(resources,group,groundHeight,0,0,12,7);
     addFoundation(resources,group,groundHeight,5.2,-1.4,5,5);
@@ -5873,6 +5976,39 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     for(const sx of [-1,1]) box(sx*2.4,1.9,3.52,.9,1.7,.1,resources.dark);
     for(const sz of [-1,1]) box(7.73,4.3,sz*1.8,.1,1.6,1.15,resources.dark);
     collapseParts(group);return group;
+  }
+  function windmill(resources,groundHeight,x,z) {
+    const y=terrain(x,z),group=new THREE.Group();group.position.set(x,y,z);resources.group.add(group);
+    const box=(x,y,z,w,h,d,mat,rot)=>yardBox(resources,group,x,y,z,w,h,d,mat,rot);
+    addFoundation(resources,group,groundHeight,0,0,6.2,6.2);
+    place(group,resources.pool.tube,resources.concrete,0,.75,0,3.55,1.5,3.55);
+    place(group,resources.pool.tube,resources.wall,0,4.25,0,2.95,8.5,2.95);
+    place(group,resources.pool.branch,resources.slate,0,9.3,0,3.35,2.2,3.35);
+    box(0,1.28,2.98,1.05,2.55,.18,resources.dark);
+    box(1.35,5.1,2.86,.72,.86,.14,resources.dark);
+    box(-1.35,5.1,2.86,.72,.86,.14,resources.dark);
+    place(group,resources.pool.tube,resources.metal,0,8.55,3.05,.38,.34,.38).rotation.x=Math.PI/2;
+    for(let i=0;i<4;i++) {
+      const angle=i*Math.PI/2+.38,dx=Math.cos(angle),dy=Math.sin(angle);
+      const arm=box(dx*3.15,8.55+dy*3.15,3.16,.24,6.4,.15,resources.timber);
+      arm.rotation.z=angle+Math.PI/2;
+      const sail=box(dx*3.35,8.55+dy*3.35,3.25,.78,5.4,.05,resources.flag);
+      sail.rotation.z=angle+Math.PI/2;
+    }
+    collapseParts(group);
+  }
+  function farmWalls(resources) {
+    const stone=[];
+    for(const [x,z,w,d,h] of FARM_WALLS) {
+      const along=w>d,span=Math.max(w,d),count=Math.max(2,Math.ceil(span/2.8)),piece=span/count;
+      for(let i=0;i<count;i++) {
+        const t=((i+.5)/count-.5)*span;
+        const px=x+(along?t:0),pz=z+(along?0:t),y=terrain(px,pz);
+        const deep=h+5.2;
+        stone.push([px,y+h-deep/2,pz,along?piece+.30:w+.30,deep,along?d+.30:piece+.30]);
+      }
+    }
+    batch(resources.group,resources.pool.box,resources.wall,stone);
   }
   function wreck(resources,x,z,kind) {
     const y=terrain(x,z),group=new THREE.Group();group.position.set(x,y,z);group.rotation.y=kind==='boat'?.35:1.15;resources.group.add(group);
@@ -5900,7 +6036,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       batches.get(mat).push([x,y,z,w,h,d,turn,roll,pitch]);
     };
     function foundation(x,y,z,w,d,mat) {
-      const bottom=Math.min(y-.24,groundContact(groundHeight,x,z,w/2,d/2)-.24);
+      const bottom=Math.min(y-.52,groundContact(groundHeight,x,z,w/2,d/2)-2.2);
       box(mat,x,(y+bottom)*.5,z,w,y-bottom,d);
     }
     for(const [x,z,w,d,h,kind] of INLAND_BUILDINGS) {
@@ -6001,16 +6137,20 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
   function squadPosts(resources) {
     const tents=[],poles=[],flags=[],bags=[],crates=[];
     for(const post of SQUAD_POSTS) {
-      const y=terrain(post.x,post.z);
-      for(let i=0;i<10;i++) {
-        if(i===7||i===8) continue;
-        const a=i/10*Math.PI*2;
-        bags.push([post.x+Math.cos(a)*4.1,y+.25,post.z+Math.sin(a)*4.1,1.16,.34,.54,-a]);
+      const y=terrain(post.x,post.z),face=Math.atan2(post.x,post.z);
+      const fx=Math.cos(face),fz=Math.sin(face),sx=-fz,sz=fx;
+      const rearX=post.x-fx*3.35,rearZ=post.z-fz*3.35;
+      for(let i=-3;i<=3;i++) {
+        bags.push([rearX+sx*i*1.18,y+.27,rearZ+sz*i*1.18,1.18,.40,.56,-Math.atan2(sz,sx)]);
       }
-      tents.push([post.x-2.2,y+1.28,post.z+1.5,2.0,2.55,2.0,-.38]);
-      poles.push([post.x+2.6,y+2.1,post.z-1.7,.07,4.2,.07]);
-      flags.push([post.x+3.16,y+3.78,post.z-1.7,1.18,.7,.035]);
-      for(let i=0;i<3;i++) crates.push([post.x+1.3+(i%2)*.86,y+.3,post.z+1.4+Math.floor(i/2)*.82,.82,.58,.68,.2]);
+      for(const side of [-1,1]) for(let k=0;k<3;k++) {
+        const run=.45+k*1.02;
+        bags.push([rearX+sx*side*3.62+fx*run,y+.27,rearZ+sz*side*3.62+fz*run,1.18,.40,.56,-Math.atan2(fz,fx)]);
+      }
+      tents.push([post.x-fx*.55,y+1.28,post.z-fz*.55,2.0,2.55,2.0,face]);
+      poles.push([rearX+sx*3.1,y+2.1,rearZ+sz*3.1,.07,4.2,.07]);
+      flags.push([rearX+sx*3.68,y+3.78,rearZ+sz*3.68,1.18,.7,.035]);
+      for(let i=0;i<3;i++) crates.push([post.x+fx*1.2+sx*(i-1)*.78,y+.3,post.z+fz*1.2+sz*(i-1)*.78,.82,.58,.68,face]);
     }
     batch(resources.group,resources.pool.branch,resources.sandbag,tents);
     batch(resources.group,resources.pool.tube,resources.metal,poles);
@@ -6456,6 +6596,11 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     world.bunkers=new Map();
     world.statics=[...BUNKERS.map(b=>{const g=bunker(resources,b);world.bunkers.set(b,g);return g;}),...HOUSES.map((h,i)=>house(resources,world.groundHeight,h,i))];
     church(resources,world.groundHeight,190,-205);
+    for(const [x,z] of CHAPELS) church(resources,world.groundHeight,x,z);
+    for(const [x,z] of WINDMILLS) windmill(resources,world.groundHeight,x,z);
+    farmWalls(resources);
+    buildCoverPosts();
+    world.coverPosts=COVER_POSTS;
     hqCompound(resources);inlandBuildings(world);squadPosts(resources);eastRedoubt(resources);
     const cap=new THREE.Group();
     place(cap,resources.pool.box,resources.dark,0,.06,0,.36,.14,.38);
@@ -6640,12 +6785,35 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
         place(resources.group,resources.pool.box,resources.deck,x+(x>bunker.x?1.65:-1.65),y+.24,z-.62,.72,.48,.48);
       } else if(!portable) {
         const {width,depth}=OPEN_MOUNT_PAD;
-        place(resources.group,resources.pool.box,resources.timber,x,(y+padBottom)*.5,z,width,y-padBottom,depth);
-        place(resources.group,resources.pool.tube,resources.metal,x,y+.52,z,.21,1.04,.21);
-        place(resources.group,resources.pool.box,resources.metal,x,y+.07,z,.60,.14,.54);
-        for(let i=0;i<12;i++) {
-          const a=i/12*Math.PI*2;
-          nestBags.push([x+Math.cos(a)*3.05,y+.26,z+Math.sin(a)*3.05,1.12,.34,.52,-a]);
+        const face=Math.atan2(x,z);
+        const fx=Math.cos(face),fz=Math.sin(face),sx=-fz,sz=fx;
+        const pitY=Math.max(padBottom+.2,y-.04);
+        place(resources.group,resources.pool.tube,resources.earth,x,(pitY+padBottom)*.5,z,width*.40,pitY-padBottom,depth*.40);
+        place(resources.group,resources.pool.tube,resources.earth,x,pitY+.02,z,width*.70,.14,depth*.62);
+        for(let i=-1;i<=1;i++) {
+          place(resources.group,resources.pool.box,resources.timber,x+fx*i*.56,pitY+.10,z+fz*i*.56,1.30,.07,.24,face);
+        }
+        const rearX=x-fx*2.45,rearZ=z-fz*2.45;
+        const addBag=(px,pz,by,dx,dz)=>{
+          nestBags.push([px,by,pz,1.20,.40,.56,-Math.atan2(dz,dx)]);
+        };
+        for(let layer=0;layer<2;layer++) {
+          const by=pitY+.19+layer*.38,shift=layer*.13;
+          for(let i=-2;i<=2;i++) {
+            addBag(rearX+sx*(i*1.18+shift),rearZ+sz*(i*1.18+shift),by,sx,sz);
+          }
+          for(const side of [-1,1]) for(let k=0;k<3;k++) {
+            const run=.55+k*1.02+shift;
+            addBag(rearX+sx*side*2.42+fx*run,rearZ+sz*side*2.42+fz*run,by,fx,fz);
+          }
+          addBag(rearX+sx*2.42+fx*3.0,rearZ+sz*2.42+fz*3.0,by,fx*.72+sx*.28,fz*.72+sz*.28);
+          addBag(rearX-sx*2.42+fx*3.0,rearZ-sz*2.42+fz*3.0,by,fx*.72-sx*.28,fz*.72-sz*.28);
+        }
+        for(const side of [-1,1]) {
+          const bx=rearX+sx*side*3.15-fx*.18;
+          const bz=rearZ+sz*side*3.15-fz*.18;
+          place(resources.group,resources.pool.box,resources.timber,bx,pitY+.34,bz,.92,.66,.70,face);
+          place(resources.group,resources.pool.box,resources.metal,bx+fx*.1,pitY+.73,bz+fz*.1,.74,.13,.52,face);
         }
       }
       return {group,model,cover:model.getObjectByName('cover')};
@@ -9331,8 +9499,8 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       c.beginPath();
       const span=trench.length-1;
       for(let i=-span;i<=span;i++) {
-        const x=trench.x+i,z=trenchCenter(trench,x);
-        if(i===-span) c.moveTo(mx(x),mz(z));else c.lineTo(mx(x),mz(z));
+        const point=trenchPoint(trench,i);
+        if(i===-span) c.moveTo(mx(point.x),mz(point.z));else c.lineTo(mx(point.x),mz(point.z));
       }
       c.strokeStyle='#2d2e22';c.lineWidth=wide?5:2.8;c.stroke();
       c.strokeStyle=trench.team===0?'#bdd8a2':'#deab84';c.lineWidth=wide?2:1.15;c.stroke();
@@ -9362,12 +9530,20 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     for(const [x,z,w,d] of RUIN_WALLS) footprint(x,z,w,d);
     c.fillStyle='#c08a62';
     for(const p of SQUAD_POSTS) footprint(p.x,p.z,7,5);
+    c.fillStyle='#d8c39a';
+    for(const [x,z] of CHAPELS) footprint(x,z,12,7);
+    c.fillStyle='#b9a27c';
+    for(const [x,z] of WINDMILLS) footprint(x,z,6.6,6.6);
+    c.fillStyle='#8d7b62b8';
+    for(const [x,z,w,d] of FARM_WALLS) footprint(x,z,w,d);
   }
   function drawOutpostLabels(c,mx,mz,size) {
     for(const {name,x,z,d} of WEST_OUTPOSTS) {
       tacticalLabel(c,name,mx(x),mz(z-d/2)-8,'#ffd6ac',size,'center');
     }
     tacticalLabel(c,'东岭红堡',mx(302),mz(-112),'#ffd6ac',size,'center');
+    for(const [x,z] of CHAPELS) tacticalLabel(c,'教堂',mx(x),mz(z-8),'#f2ddb2',size-1,'center');
+    for(const [x,z] of WINDMILLS) tacticalLabel(c,'风车',mx(x),mz(z-8),'#f2ddb2',size-1,'center');
   }
   function drawSupplyMapMarker(c,state,mx,mz,view) {
     const supply=state.battle.westSupply,owner=supply.owner;
@@ -9769,8 +9945,8 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       for(const trench of trenchList) {
         const span=trench.length-1;
         for(let i=-span;i<=span;i+=2) {
-          const x=trench.x+i,z=trenchCenter(trench,x);
-          if(i===-span) c.moveTo(mx(x),mz(z));else c.lineTo(mx(x),mz(z));
+          const point=trenchPoint(trench,i);
+          if(i===-span) c.moveTo(mx(point.x),mz(point.z));else c.lineTo(mx(point.x),mz(point.z));
         }
       }
       c.strokeStyle='#aab07c66';c.lineWidth=.55;c.stroke();
