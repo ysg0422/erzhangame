@@ -2207,9 +2207,10 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     {name:'西滩哨站',x:-338,z:-62,w:36,d:24,buildings:[
       [-8,-5,11,7,3.8,'signals'],[8,-4,10,7,3.1,'barracks'],
     ],crates:[[-11,4],[11,4]]},
-    {name:'西北补给站',x:-300,z:-200,w:42,d:28,buildings:[
-      [-9,-5,13,10,4.2,'garage'],[9,-6,12,8,3.5,'stores'],
-    ],crates:[[-13,4],[11,3],[14,5],[-13,7]]},
+    {name:'西北补给站',x:-300,z:-200,w:70,d:50,buildings:[
+      [-16,-7,24,13,5.4,'garage'],[14,-7,18,12,4.6,'stores'],
+      [-22,13,13,8,3.7,'barracks'],[20,13,11,7,3.4,'signals'],
+    ],crates:[]},
     {name:'西北驻地',x:-240,z:-190,w:46,d:30,buildings:[
       [-12,-6,14,8,3.8,'barracks'],[10,-6,13,8,3.5,'medical'],[14,6,9,6,3.1,'stores'],
     ],crates:[[-13,5],[-16,7]]},
@@ -2229,9 +2230,9 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     [-13,-232,11,8,3.8,'barracks'],[13,-232,10,7,3.5,'barracks'],[0,-244,8,6,3.2,'barracks'],
   ];
   const INLAND_BUILDINGS=HQ_BUILDINGS.concat(WEST_OUTPOSTS.flatMap(site=>site.buildings),NORTH_CAMP_BUILDINGS);
-  const WEST_SUPPLY={x:WEST_OUTPOSTS[1].x,z:WEST_OUTPOSTS[1].z,label:'西北补给站',radius:32};
+  const WEST_SUPPLY={x:WEST_OUTPOSTS[1].x,z:WEST_OUTPOSTS[1].z,label:'西北补给站',radius:40};
   const TREE_CLEARINGS=[
-    {x:WEST_SUPPLY.x,z:WEST_SUPPLY.z,rx:52,rz:38},
+    {x:WEST_SUPPLY.x,z:WEST_SUPPLY.z,rx:72,rz:56},
     {x:302,z:-94,rx:58,rz:42},
     {x:0,z:222,rx:40,rz:28},
     {x:NORTH_CAMP.x,z:NORTH_CAMP.z,rx:42,rz:32},
@@ -2259,7 +2260,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
   });
   const HQ_APPROACH=[[0,44],[0,61],[-10,77],[-10,103],[0,120]];
   const BUNKER_HP = 1200, BUNKER_TICKET = 35;
-  const SQUADS = [69, 60], SQUAD_SIZE = 4, TEAM_BOTS = [276, 240], SIM_STEP = .1;
+  const SQUADS = [69, 62], SQUAD_SIZE = 4, TEAM_BOTS = [276, 248], SIM_STEP = .1;
   const DEFENSE_FIRE_INTERVAL_OFFSET=.10;
   const NPC_HIT_CHANCE_SCALE = .65;
   const POINTS = [
@@ -2353,8 +2354,8 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     [280,-56,12,1,.25],[320,-56,12,-1,.25],[280,-154,12,1,-.25],[320,-154,12,-1,-.25],
     [302,-90,12,1,.62],
     /* 西北补给站外围壕沟 */
-    [-316,-186,13,1,.12],[-284,-186,13,-1,.12],[-316,-214,13,1,-.12],[-284,-214,13,-1,-.12],
-    [-300,-170,14,-1,.18],
+    [-322,-158,14,1,.1],[-278,-158,14,-1,.1],
+    [-320,-240,14,1,.15],[-280,-240,14,-1,.15],
     /* 南滩三路接近壕沟 */
     [-52,242,15,1,.08],[52,242,15,-1,.08],[-36,208,14,1,-.08],[36,208,14,-1,-.08],
     [-18,170,12,1,.1],[18,170,12,-1,.1],
@@ -2551,7 +2552,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
   for(let team=0;team<2;team++) MOUNTS.push({x:704,z:448,team,portable:true,playerOnly:true,deployed:false,floor:0,pivotY:1.05,padBottom:0});
   /* 敌军小队点位：帐篷、沙袋、弹药箱与军旗，给高地/路口/滩头后方提供可见据点 */
   const SQUAD_POSTS=[
-    {x:-300,z:-178,name:'西北补给站守备队'},
+    {x:-300,z:-145,name:'西北补给站前哨'},
     {x:320,z:-70,name:'东岭红堡机枪连'},
     {x:-240,z:-174,name:'西北驻地警卫班'},
     {x:-338,z:-44,name:'西滩哨站巡逻队'},
@@ -2607,7 +2608,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     { x:262,z:-118,team:1,nest:true },{ x:342,z:-118,team:1,nest:true },
     { x:302,z:-146,team:1,nest:true },
     /* 西北补给站与南滩接近路的小队机枪位 */
-    { x:-316,z:-178,team:1,nest:true },{ x:-284,z:-222,team:1,nest:true },
+    { x:-342,z:-205,team:1,nest:true },{ x:-258,z:-225,team:1,nest:true },
     { x:-78,z:232,team:1,nest:true },{ x:78,z:232,team:1,nest:true }
   );
   const BUNKER_GUN_EYE = 1.55;
@@ -3438,7 +3439,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     const battle = { bots, points, score, losses, commanders, fieldSquads, grenades, damage,changedGround,craters, smokes:[], naval:supportState(), mortar:supportState(), supply:[1,1], nextSmoke:[0,0,0], tickets:[...TICKETS], time: 0, phase: 1, finalPush:false,
       hqMode:true, commander:null, commanderDead:false, hqHold:0, deadline:DURATION,
       westSupply:{...WEST_SUPPLY,owner:1,progress:-.98,counts:[0,0],capturedAt:0},
-      outpostAt:18,outpostIndex:1,
+      outpostAt:18,outpostIndex:1,supplyAt:12,
       breach:false, breachAt:0, breachForced:false, breachHold:0,
       attach(actor) { observer=actor; } };
     let capturedPoints=0, assaultOrdered=false, landingOffset=0;
@@ -3774,6 +3775,18 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       bot.x=bot.outpostPost.x;bot.z=bot.outpostPost.z;bot.y=terrain(bot.x,bot.z);
       saveActorPose(bot);
     }
+    /* 西北补给站院内常驻一个守备班，开局即可看到巡逻与警戒 */
+    const supplyPosts=[[-12,8],[12,8],[-12,16],[12,16],[0,18],[-20,4],[20,4],[0,2]];
+    let supplyAssigned=0;
+    for(const bot of reserveGuards) {
+      if(supplyAssigned>=supplyPosts.length) break;
+      if(bot.outpostPost) continue;
+      const [dx,dz]=supplyPosts[supplyAssigned++];
+      const post=openPosition(WEST_SUPPLY.x+dx,WEST_SUPPLY.z+dz);
+      bot.outpostPost=post;
+      bot.x=post.x;bot.z=post.z;bot.y=terrain(post.x,post.z);
+      saveActorPose(bot);
+    }
     const northGuardBase=WEST_OUTPOSTS.length*outpostSlots.length;
     const northSlots=[-4.5,4.5,-9,9];
     for(const [slot,offset] of northSlots.entries()) {
@@ -3788,6 +3801,15 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       if(bot.outpostPost) continue;
       const spawn=defenderReinforcement(bot,bot.squad.lane);
       bot.x=spawn.x;bot.z=spawn.z;bot.y=terrain(bot.x,bot.z);
+      saveActorPose(bot);
+    }
+    /* 补给站常驻守备班：从新增德军编制中固定抽 8 人 */
+    const supplyCrew=bots.filter(bot=>bot.team===1&&bot.health>0).slice(-8);
+    for(const [index,bot] of supplyCrew.entries()) {
+      const [dx,dz]=supplyPosts[index%supplyPosts.length];
+      const post=openPosition(WEST_SUPPLY.x+dx, WEST_SUPPLY.z+dz);
+      bot.outpostPost=post;
+      bot.x=post.x;bot.z=post.z;bot.y=terrain(post.x,post.z);
       saveActorPose(bot);
     }
     /* 德军开局预备队：20 名留守兵站；各据点驻军不抽走 */
@@ -5242,7 +5264,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       /* 西侧补给站/驻地定期派出守备班；西北补给站被攻占后停产 */
       if(battle.time>=battle.outpostAt) {
         battle.outpostAt=battle.time+32;
-        const sites=WEST_OUTPOSTS.filter((site,index)=>!(index===1&&battle.westSupply.owner===0));
+        const sites=WEST_OUTPOSTS.filter((site,index)=>index!==1);
         const site=sites[battle.outpostIndex++%sites.length];
         if(site) {
           const offsets=[5,0,-5,site.d/2-4,-site.d/2+4];
@@ -5262,6 +5284,42 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
               bot.unitOrder={x:POINTS[0].x,z:POINTS[0].z,until:battle.time+90};
             }
           }
+        }
+      }
+      /* 西北补给站独立生产守备班：每 24 秒在院内成军并留守场院 */
+      if(battle.time>=battle.supplyAt&&battle.westSupply.owner!==0) {
+        battle.supplyAt=battle.time+24;
+        battle.supplyCycle=(battle.supplyCycle||0)+1;
+        const site=WEST_OUTPOSTS[1];
+        const guards=bots.filter(b=>b.team===1&&b.health>0&&b.outpostPost&&
+          dist2(b.x,b.z,site.x,site.z)<34**2);
+        if(guards.length>=16) {
+          for(const bot of guards.slice(0,8)) {
+            bot.outpostPost=null;
+            bot.unitOrder={x:POINTS[0].x,z:POINTS[0].z,until:battle.time+90};
+          }
+        }
+        const posts=[[-12,8],[12,8],[-12,16],[12,16],[0,18],[-20,4],[20,4],[0,2]];
+        const offset=(battle.supplyCycle*4)%posts.length;
+        let spare=bots.filter(bot=>bot.team===1&&bot.health<=0&&!bot.landing&&
+          !bot.possessed&&!bot.commander).slice(0,8);
+        if(!spare.length) spare=bots.filter(bot=>bot.team===1&&bot.health>0&&
+          !bot.commander&&!bot.hqGuard&&!bot.landing&&bot.mgCrew==null&&
+          bot.gunnerMount==null&&!bot.fieldSquad?.order&&
+          dist2(bot.x,bot.z,site.x,site.z)>34**2).slice(0,8);
+        for(let i=0;i<spare.length;i++) {
+          const bot=spare[i],[dx,dz]=posts[(i+offset)%posts.length];
+          const post=openPosition(site.x+dx,site.z+dz);
+          bot.health=100;bot.x=post.x;bot.z=post.z;bot.y=terrain(post.x,post.z);
+          bot.weapon=LOADOUT[1][0];bot.specialist=null;bot.rounds=WEAPON[bot.weapon].mag;
+          bot.deadUntil=0;bot.fallAt=-99;bot.landing=false;bot.landingWaiting=false;
+          bot.beachApproach=false;bot.wave=0;bot.garrison=false;bot.garrisonMount=null;
+          bot.hqGuard=false;bot.mgCrew=null;bot.mgOperator=false;bot.claimMount=null;
+          bot.gunnerMount=null;bot.mountReadyAt=0;bot.repairMount=null;bot.breachHold=null;
+          bot.fieldSquad=null;bot.fieldSlot=null;bot.unitOrder=null;
+          bot.outpostPost=post;bot.target=null;bot.think=0;bot.cooldown=.55;
+          bot.protectedUntil=battle.time+3;bot.hitAt=-100;bot.shotAt=-100;
+          saveActorPose(bot);
         }
       }
       if(steps) {
@@ -6161,6 +6219,64 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     batch(resources.group,resources.pool.roof,resources.wall,gables);
     batch(resources.group,resources.pool.stone,resources.rock,rubble);
   }
+  function supplyDepot(resources) {
+    const site=WEST_OUTPOSTS[1],x=site.x,z=site.z;
+    const g=new THREE.Group();g.position.set(x,terrain(x,z),z);resources.group.add(g);
+    const box=(lx,ly,lz,w,h,d,mat,ry=0)=>place(g,resources.pool.box,mat,lx,ly,lz,w,h,d,ry);
+    const cyl=(lx,ly,lz,r,h,mat)=>place(g,resources.pool.tube,mat,lx,ly,lz,r,h,r);
+    const truck=(lx,lz,ry)=>{
+      const t=new THREE.Group();t.position.set(lx,0,lz);t.rotation.y=ry;g.add(t);
+      place(t,resources.pool.box,resources.metal,0,.78,0,4.5,1.35,2.1);
+      place(t,resources.pool.box,resources.dark,1.5,1.55,0,1.7,1.05,2.0);
+      place(t,resources.pool.box,resources.cavity,1.55,1.9,0,1.25,.48,1.6);
+      place(t,resources.pool.box,resources.brush,-.95,1.62,0,2.5,.9,1.9);
+      for(const wx of [-1.45,1.45]) for(const wz of [-1,1]) {
+        const wheel=place(t,resources.pool.tube,resources.dark,wx,.42,wz,.42,.3,.42);
+        wheel.rotation.z=Math.PI/2;
+      }
+    };
+    const tower=(lx,lz)=>{
+      box(lx,-.35,lz,4.6,1.6,4.6,resources.concrete);
+      for(const sx of [-1,1]) for(const sz of [-1,1])
+        box(lx+sx*1.75,2.55,lz+sz*1.75,.19,4.2,.19,resources.timber);
+      box(lx,4.68,lz,4.0,.24,4.0,resources.deck);
+      for(const sx of [-1,1]) {
+        box(lx+sx*1.9,5.2,lz,.16,.85,4.0,resources.timber);
+        box(lx,5.2,lz+sx*1.9,4.0,.85,.16,resources.timber);
+      }
+      box(lx,5.78,lz,4.6,.2,4.6,resources.tile);
+      cyl(lx,6.55,lz,.07,1.35,resources.metal);
+      box(lx+.75,6.25,lz,.28,.34,.28,resources.glass);
+    };
+    tower(-31.5,20);tower(30,20);
+    truck(-9,5,.12);truck(4,10,-.28);
+    /* 油料区：混凝土围堰、两只储油罐、管线 */
+    box(28,-.15,4,6.2,.8,9.8,resources.concrete);
+    for(const tz of [1.5,6.5]) {
+      cyl(28,.78,tz,2.15,1.3,resources.metal);
+      cyl(28,1.48,tz,2.15,.22,resources.dark);
+      box(28,1.62,tz,1.1,.16,1.1,resources.metal);
+    }
+    box(24.5,.48,4,.18,.14,1.4,resources.metal);
+    /* 仓库前整齐堆放的弹药箱与木箱 */
+    for(let i=0;i<5;i++) {
+      box(8+i*.96,.38,2.4,.88,.62,.74,resources.timber);
+      box(8+i*.96,.92,2.4,.88,.42,.74,resources.timber);
+    }
+    for(let i=0;i<3;i++) box(18.6,.32,2.4+i*.82,.92,.5,.66,resources.metal);
+    /* 门岗：灯柱、哨亭、沙袋 */
+    for(const lx of [-13,13]) {
+      cyl(lx,2.25,22.2,.07,4.5,resources.metal);
+      box(lx,4.55,22.2,.42,.26,.42,resources.glass);
+      box(lx,4.75,22.2,.56,.08,.56,resources.metal);
+    }
+    box(-17,1.5,21,3.8,3,2.6,resources.wall);
+    box(-17,3.15,21,4.2,.3,3.0,resources.tile);
+    box(-17,1.2,22.35,1.05,2.2,.12,resources.dark);
+    for(const side of [-1,1]) for(let i=0;i<4;i++)
+      box(side*10.5, .28, 20.5, 1.12,.28,.5, resources.sandbag);
+  }
+
   function squadPosts(resources) {
     const tents=[],poles=[],flags=[],bags=[],crates=[];
     for(const post of SQUAD_POSTS) {
@@ -6628,7 +6744,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     farmWalls(resources);
     buildCoverPosts();
     world.coverPosts=COVER_POSTS;
-    hqCompound(resources);inlandBuildings(world);squadPosts(resources);eastRedoubt(resources);
+    hqCompound(resources);inlandBuildings(world);supplyDepot(resources);squadPosts(resources);eastRedoubt(resources);
     const cap=new THREE.Group();
     place(cap,resources.pool.box,resources.dark,0,.06,0,.36,.14,.38);
     place(cap,resources.pool.box,resources.team[1],0,.16,0,.37,.07,.37);
