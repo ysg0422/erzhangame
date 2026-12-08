@@ -2272,9 +2272,9 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     { name: '南滩通道', x: 0, z: 205 },
     { name: '东岭高地', x: 300, z: -25 },
   ];
-  function trenchSegment(x,z,team,side,length=20,depth=1.20,slope=0,angle=0) {
+  function trenchSegment(x,z,team,side,length=20,depth=1.20,slope=0,angle=0,tilt=false) {
     const vertical=Math.abs(Math.sin(angle))>.5;
-    const finalSlope=vertical?0:slope;
+    const finalSlope=vertical&&!tilt?0:slope;
     const reach=6+Math.abs(finalSlope)*length;
     const halfX=vertical?reach:length+1,halfZ=vertical?length+1:reach;
     return {x,z,team,side,length,depth,slope:finalSlope,angle,vertical,
@@ -2392,6 +2392,40 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
   for(const trench of GATE_TRENCHES) SECTOR_COVER[1][1].push(trench);
   for(const trench of GATE_CROSS) SECTOR_COVER[1][1].push(trench);
   for(const trench of SOUTH_APPROACH_TRENCHES) SECTOR_COVER[1][1].push(trench);
+  const ISLAND = { cx: 0, cz: 0, rx: 660, rz: 408 };
+  const ISLAND_RIM = angle => 1 + .18*Math.sin(angle*3+.6) + .10*Math.sin(angle*5-1.1) +
+    .06*Math.sin(angle*8+2.2) + .035*Math.sin(angle*13+.4) -
+    .20*Math.exp(-(((angle+2.05)/.26)**2)) +
+    .14*Math.exp(-(((angle+.55)/.20)**2)) -
+    .12*Math.exp(-(((angle-2.75)/.22)**2));
+  const islandCoast = (x,z) => {
+    const dx=(x-ISLAND.cx)/ISLAND.rx, dz=(z-ISLAND.cz)/ISLAND.rz;
+    const angle=Math.atan2(dz,dx), radius=Math.hypot(dx,dz);
+    return radius/Math.max(.62,ISLAND_RIM(angle));
+  };
+  const coastOff = (x,z) => (1-islandCoast(x,z))*ISLAND.rz;
+  const islandPoint = (angle,off=0) => {
+    const scale = ISLAND_RIM(angle)*(1-off/ISLAND.rz);
+    return { x:ISLAND.cx+ISLAND.rx*scale*Math.cos(angle), z:ISLAND.cz+ISLAND.rz*scale*Math.sin(angle) };
+  };
+  /* 环岛防线：沿海岸内侧连续布置横壕，六个登陆正面留出缺口 */
+  const RING_LANDINGS=[Math.PI/2,Math.PI/2+.20,Math.PI/2-.20,0,Math.PI,-Math.PI/2];
+  const RING_TRENCHES=[];
+  for(let i=0;i<84;i++) {
+    const angle=-Math.PI+i/84*Math.PI*2;
+    if(RING_LANDINGS.some(gap=>Math.abs(Math.atan2(Math.sin(angle-gap),Math.cos(angle-gap)))<.052)) continue;
+    const p=islandPoint(angle,34),q=islandPoint(angle+.018,34);
+    const tx=q.x-p.x,tz=q.z-p.z,vertical=Math.abs(tz)>=Math.abs(tx);
+    const slope=vertical?tx/Math.max(.001,Math.abs(tz)):tz/Math.max(.001,Math.abs(tx));
+    const trench=trenchSegment(p.x,p.z,1,-1,32,1.68,Math.max(-1.05,Math.min(1.05,slope)),
+      vertical?Math.PI/2:0,true);
+    trench.ring=true;
+    RING_TRENCHES.push(trench);
+  }
+  for(const trench of RING_TRENCHES) {
+    const lane=trench.x<-70?0:trench.x>90?2:1;
+    SECTOR_COVER[lane][1].push(trench);
+  }
   const SECTOR_POSTS=SECTOR_COVER.map((teams,lane)=>teams.map(trenches=>trenches.filter(({x,z})=>
     Math.hypot(x-POINTS[lane].x,z-POINTS[lane].z)<29)));
   const ATTACK_HOLD_POSTS=SECTOR_POSTS.map((teams,lane)=>teams[1].filter(({x,z})=>
@@ -2466,22 +2500,6 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
   const PLAYER_WEAPONS={...WEAPON,...ARMORY.firearms};
   /* ---- 海岛要塞：环岛滩头 + 中央山地（外观版，坐标不变） ---------------- */
   const HEADLAND = true;
-  const ISLAND = { cx: 0, cz: 0, rx: 660, rz: 408 };
-  const ISLAND_RIM = angle => 1 + .18*Math.sin(angle*3+.6) + .10*Math.sin(angle*5-1.1) +
-    .06*Math.sin(angle*8+2.2) + .035*Math.sin(angle*13+.4) -
-    .20*Math.exp(-(((angle+2.05)/.26)**2)) +
-    .14*Math.exp(-(((angle+.55)/.20)**2)) -
-    .12*Math.exp(-(((angle-2.75)/.22)**2));
-  const islandCoast = (x,z) => {
-    const dx=(x-ISLAND.cx)/ISLAND.rx, dz=(z-ISLAND.cz)/ISLAND.rz;
-    const angle=Math.atan2(dz,dx), radius=Math.hypot(dx,dz);
-    return radius/Math.max(.62,ISLAND_RIM(angle));
-  };
-  const coastOff = (x,z) => (1-islandCoast(x,z))*ISLAND.rz;
-  const islandPoint = (angle,off=0) => {
-    const scale = ISLAND_RIM(angle)*(1-off/ISLAND.rz);
-    return { x:ISLAND.cx+ISLAND.rx*scale*Math.cos(angle), z:ISLAND.cz+ISLAND.rz*scale*Math.sin(angle) };
-  };
   const LANDING_ANGLES = [Math.PI/2, Math.PI/2+.20, Math.PI/2-.20, 0, Math.PI, -Math.PI/2];
   const HILLS = [
     {x:0,z:0,rx:340,rz:300,h:32},
@@ -2523,6 +2541,12 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     { x: -92, z: 58, w: 6.8, h: 4.4 }, { x: 92, z: 58, w: 6.8, h: 4.4 },
     { x: -156, z: 104, w: 6.2, h: 4.0 }, { x: 156, z: 104, w: 6.2, h: 4.0 },
   ];
+  /* 环岛混凝土支撑点：每 30° 一座，和环岛战壕交错布置 */
+  for(let i=0;i<12;i++) {
+    const angle=-Math.PI+(i+.5)/12*Math.PI*2;
+    const p=islandPoint(angle,48);
+    BUNKERS.push({ x:p.x,z:p.z,w:8.2,h:5.3,ring:true });
+  }
   const boatStart=angle=>{const p=islandPoint(angle,-25);return [p.x,p.z];};
   const BOATS = [
     boatStart(Math.PI/2+.20),
@@ -2582,6 +2606,12 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     { x:-45,z:136,team:1,nest:true }, { x:45,z:136,team:1,nest:true },
     { x:0,z:178,team:1,nest:true }
   );
+  /* 环岛二线机枪巢：每 30° 一挺，封住战壕之间的缺口 */
+  for(let i=0;i<12;i++) {
+    const angle=-Math.PI+(i+.5)/12*Math.PI*2;
+    const p=islandPoint(angle,72);
+    MOUNTS.push({ x:p.x,z:p.z,team:1,nest:true,ring:true });
+  }
   for(let i=0;i<6;i++) MOUNTS.push({x:704,z:448,team:i<3?0:1,portable:true,deployed:false,floor:0,pivotY:1.05,padBottom:0});
   for(let team=0;team<2;team++) MOUNTS.push({x:704,z:448,team,portable:true,playerOnly:true,deployed:false,floor:0,pivotY:1.05,padBottom:0});
   /* 敌军小队点位：帐篷、沙袋、弹药箱与军旗，给高地/路口/滩头后方提供可见据点 */
@@ -2609,6 +2639,12 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     {x:120,z:105,name:'南门东侧阻击组'},
     {x:0,z:155,name:'南门正面阻击组'},
   ];
+  /* 环岛纵深小队驻地：每 45° 一个，填补滩头与第二道壕之间的空档 */
+  for(let i=0;i<8;i++) {
+    const angle=-Math.PI+(i+.5)/8*Math.PI*2;
+    const p=islandPoint(angle,102);
+    SQUAD_POSTS.push({x:p.x,z:p.z,name:'环岛纵深守备队'});
+  }
   BUNKER_SPAWNS.forEach(site=>{
     const bunker=BUNKERS[site.bunker];
     site.mount=MOUNTS.length;
@@ -5714,7 +5750,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
         for(let x=Math.floor((minX+W)/tile);x<Math.ceil((maxX+W)/tile);x++) patches.add(z*columns+x);
       }
     }
-    for(const t of trenchList) addPatch(t.minX,t.maxX,t.minZ,t.maxZ);
+    for(const t of trenchList) if(!t.ring) addPatch(t.minX,t.maxX,t.minZ,t.maxZ);
     for(const c of fieldCraters) addPatch(c.x-c.r,c.x+c.r,c.z-c.r,c.z+c.r);
     // 环岛崖面单独加密，否则 4 m 网格仍会把崖壁拉成台阶
     if (HEADLAND) {
@@ -5882,7 +5918,17 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
   }
   function trenchLining(resources) {
     const boards=[],bags=[];
-    for(const trench of trenchList) for(let i=-trench.length+4;i<=trench.length-4;i++) {
+    for(const trench of trenchList) {
+      if(trench.ring) {
+        for(let i=-trench.length+5;i<=trench.length-5;i+=2) {
+          const point=trenchPoint(trench,i),ahead=trenchPoint(trench,i+.4);
+          const lip=trenchPoint(trench,i,-trench.side*2.85);
+          bags.push([lip.x,terrain(lip.x,lip.z)+.13,lip.z,1.34,.30,.58,
+            -Math.atan2(ahead.z-point.z,ahead.x-point.x)]);
+        }
+        continue;
+      }
+      for(let i=-trench.length+4;i<=trench.length-4;i++) {
       const point=trenchPoint(trench,i),ahead=trenchPoint(trench,i+.45);
       const turn=-Math.atan2(ahead.z-point.z,ahead.x-point.x);
       for(const side of [-1,1]) {
@@ -5895,6 +5941,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
         const lip=trenchPoint(trench,i,-trench.side*2.95);
         bags.push([lip.x,terrain(lip.x,lip.z)+.10,lip.z,1.02,.20,.48,turn]);
       }
+    }
     }
     batch(resources.group,resources.pool.box,resources.timber,boards);
     batch(resources.group,resources.pool.sack,resources.earth,bags);
