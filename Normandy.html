@@ -447,18 +447,18 @@ body.commander-mode .n-death, body.commander-mode .n-support { display: none !im
 .n-cross {
   --gap: 5px; --aim-gap: 3px; --len: 6px; --thick: .8px; --dot: 1.5px; --ring: 0px; --alpha: .9;
   position: absolute; top: 50%; left: 50%; width: 0; height: 0;
-  color: #f6edd2; opacity: var(--alpha); pointer-events: none;
-  filter: drop-shadow(0 0 .6px #0b0e0a);
+  color: #ff7a3f; opacity: 1; pointer-events: none;
+  filter: drop-shadow(0 0 1px #080b08) drop-shadow(0 0 2px #080b08);
 }
 .n-cross::after, .n-cross::before, .n-cross i, .n-cross b { content: ""; position: absolute; display: block; background: currentColor; }
 .n-cross::before { right: calc(var(--gap) + var(--len)); top: 0; width: var(--len); height: var(--thick); translate: 0 -50%; }
 .n-cross::after { left: calc(var(--gap) + var(--len)); top: 0; width: var(--len); height: var(--thick); translate: 0 -50%; }
 .n-cross i { left: 0; bottom: calc(var(--gap) + var(--len)); width: var(--thick); height: var(--len); translate: -50% 0; }
 .n-cross i + i { bottom: auto; top: calc(var(--gap) + var(--len)); }
-.n-cross b { left: 0; top: 0; width: var(--dot); height: var(--dot); border-radius: 50%; translate: -50% -50%; }
+.n-cross b { left: 0; top: 0; width: var(--dot); height: var(--dot); border-radius: 50%; translate: -50% -50%; background: #ff352b; box-shadow: 0 0 0 1px #0b0e0a; }
 .n-cross[data-shape="plain"] b, .n-cross[data-shape="fine"] b { display: none; }
 .n-cross[data-shape="ring"] b { width: var(--ring); height: var(--ring); background: none; border: var(--thick) solid currentColor; opacity: .72; }
-.n-cross.aim { --gap: var(--aim-gap); opacity: calc(var(--alpha) * .92); filter: drop-shadow(0 0 .4px #0b0e0a); }
+.n-cross.aim { --gap: var(--aim-gap); opacity: 1; filter: drop-shadow(0 0 1px #080b08) drop-shadow(0 0 2px #080b08); }
 .n-cross.iron { --gap: 3px; --len: 4.5px; --thick: 1px; --dot: 1.8px; opacity: .96; filter: drop-shadow(0 0 1px #0b0e0a); }
 .n-cross.iron::before, .n-cross.iron::after, .n-cross.iron i { display: block; }
 .n-cross.iron b {
