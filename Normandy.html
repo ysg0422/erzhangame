@@ -399,7 +399,6 @@ body.commander-mode .n-death, body.commander-mode .n-support { display: none !im
 .n-map-legend .assault { border-radius: 50%; }
 .n-map-legend .defense { transform: rotate(45deg); width: 7px; height: 7px; }
 .n-map-legend .gun { background: transparent; border: 1px solid var(--map-key); border-radius: 2px; }
-.n-map-legend .trench { width: 13px; height: 0; border-top: 2px dashed var(--map-key); }
 @media (max-width: 560px), (max-height: 490px) {
   .wide-map .n-map { padding: 0 7px; }
   .wide-map .n-map-head { padding: 6px 1px; }
@@ -2344,7 +2343,8 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     const extras=team===0?APPROACH_TRENCHES[lane]:FLANK_TRENCHES[lane].concat(HIGH_TRENCHES[lane]);
     const side=team===0?1:-1;
     const cover=extras.concat(INLAND_TRENCHES[lane][team],REAR_TRENCHES[lane][team]);
-    return main.concat(cover.map(([x,z,length,slope])=>trenchSegment(x,z,team,side,length,1.38,slope,lane===1?0:Math.PI/2)));
+    return main.concat(cover.map(([x,z,length,slope],index)=>trenchSegment(x,z,team,side,length,1.38,slope,
+      lane===1?0:index%5===0?0:Math.PI/2)));
   }));
   /* 补充战壕：中央炮台环形阵地 + 崖缘/纵深据点，按最近据点分到三路 */
   const EXTRA_TRENCHES=[
@@ -2367,7 +2367,8 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     [-18,170,12,1,.1],[18,170,12,-1,.1],
     [-155,244,14,1,.08],[155,244,14,-1,.08],
     [-300,252,12,1,-.06],[300,252,12,-1,-.06],
-  ].map(([x,z,length,side,slope])=>trenchSegment(x,z,1,side,length,1.36,slope,(x<-70||x>90)?Math.PI/2:0));
+  ].map(([x,z,length,side,slope],index)=>trenchSegment(x,z,1,side,length,1.36,slope,
+    (x<-70||x>90)?(index%6===3?0:Math.PI/2):(index%6===3?Math.PI/2:0)));
   for(const trench of EXTRA_TRENCHES){
     const lane=trench.x<-70?0:trench.x>90?2:1;
     SECTOR_COVER[lane][1].push(trench);
@@ -9651,20 +9652,6 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     return BUNKER_SPAWNS.map(site=>({...site,x:site.spawnX,z:site.spawnZ}));
   }
 
-  function drawTrenches(c,mx,mz,wide) {
-    c.lineJoin='round';c.lineCap='round';
-    for(const trench of trenchList) {
-      c.beginPath();
-      const span=trench.length-1;
-      for(let i=-span;i<=span;i++) {
-        const point=trenchPoint(trench,i);
-        if(i===-span) c.moveTo(mx(point.x),mz(point.z));else c.lineTo(mx(point.x),mz(point.z));
-      }
-      c.strokeStyle='#2d2e22';c.lineWidth=wide?5:2.8;c.stroke();
-      c.strokeStyle=trench.team===0?'#bdd8a2':'#deab84';c.lineWidth=wide?2:1.15;c.stroke();
-    }
-    c.lineCap='butt';
-  }
   function drawInlandFacilities(c,mx,mz) {
     const footprint=(x,z,w,d)=>{
       c.fillRect(mx(x-w/2),mz(z-d/2),Math.max(1,mx(x+w/2)-mx(x-w/2)),Math.max(1,mz(z+d/2)-mz(z-d/2)));
@@ -10174,7 +10161,6 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
         tacticalLabel(c,site.name,x,z+13,'#c6e3d6',10,'center');
       }
       c.setLineDash([]);
-      drawTrenches(c,mx,mz,view.zoom>=3);
       drawOutpostLabels(c,mx,mz,view.zoom>=3?13:11);
       /* 南侧三路海上进攻轴线 */
       c.setLineDash([6,5]);
@@ -11464,7 +11450,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
   function init() {
     if(hud) return;
     hud=document.createElement('div');hud.id='normandyHud';hud.hidden=true;
-    hud.innerHTML='<div class="n-scope" aria-hidden="true"><i></i></div><div class="n-score"><div><span>守军 · 人</span> <b>0</b><i></i></div><time>'+healthTime(DURATION)+'</time><div><span>指挥官 · HP</span> <b>0</b><i></i></div></div><div class="n-phase"><strong></strong><div class="n-points"></div><div class="n-objective" hidden><span></span><i><b></b></i></div><div class="n-supply" hidden><span></span></div></div><div class="n-markers"></div><div class="n-killfeed" aria-live="polite"></div><div class="n-support"><span class="n-support-text"></span></div><div class="n-cross" aria-hidden="true"><i></i><i></i><b></b></div><div class="n-kill-confirm" role="status" hidden></div><div class="n-damage"></div><div class="n-map-shade" aria-hidden="true"></div><section class="n-map" aria-label="海岛要塞战术地图" title="点击打开战术地图"><div class="n-map-head"><strong>海岛要塞</strong><div class="n-map-tools" role="group" aria-label="地图缩放"><span class="n-map-coordinate"></span><button type="button" class="n-map-zoom-out" aria-label="缩小地图">−</button><button type="button" class="n-map-zoom-in" aria-label="放大地图">+</button><button type="button" class="n-map-reset">全图</button></div><span class="n-map-close-key"><kbd>M</kbd> 关闭</span></div><canvas aria-label="战术地图，滚轮缩放，拖动空地平移，拖动己方小队下令"></canvas><div class="n-fire-support" hidden><span role="status"></span><button type="button" disabled>确认舰炮支援</button></div><div class="n-command" hidden><header><strong>己方指挥部</strong><span class="n-command-focus"></span></header><div class="n-command-lines"><span></span><span></span><span></span></div><div class="n-command-options"><button type="button" data-command="advance">推进</button><button type="button" data-command="hold">固守</button><button type="button" data-command="withdraw">撤回</button><button type="button" data-command="naval">舰炮落点</button><button type="button" data-command="clear">撤销指令</button></div><div class="n-command-status" role="status"></div></div><span class="n-map-hint">M 地图 · 点击展开</span><ul class="n-map-legend"><li><i class="you" style="--map-key:#fff7de"></i>你的位置</li><li><i class="assault" style="--map-key:#bde6a8"></i>登陆方</li><li><i class="defense" style="--map-key:#ffad88"></i>守备方</li><li><i class="assault" style="--map-key:#ffe2a2"></i>大点为队长</li><li><i class="gun" style="--map-key:#eee2bf"></i>机枪位</li><li><i class="trench" style="--map-key:#e6bc8b"></i>战壕</li></ul></section><section class="n-personal"><strong></strong><span><b>115</b> HP</span><div><i></i></div></section><section class="n-weapons"><div></div><b></b><small class="n-reload"></small><small class="n-grenade"></small></section><section class="n-death" hidden><strong role="status"></strong><span></span><time></time></section><div class="n-prompt" role="status"></div>';
+    hud.innerHTML='<div class="n-scope" aria-hidden="true"><i></i></div><div class="n-score"><div><span>守军 · 人</span> <b>0</b><i></i></div><time>'+healthTime(DURATION)+'</time><div><span>指挥官 · HP</span> <b>0</b><i></i></div></div><div class="n-phase"><strong></strong><div class="n-points"></div><div class="n-objective" hidden><span></span><i><b></b></i></div><div class="n-supply" hidden><span></span></div></div><div class="n-markers"></div><div class="n-killfeed" aria-live="polite"></div><div class="n-support"><span class="n-support-text"></span></div><div class="n-cross" aria-hidden="true"><i></i><i></i><b></b></div><div class="n-kill-confirm" role="status" hidden></div><div class="n-damage"></div><div class="n-map-shade" aria-hidden="true"></div><section class="n-map" aria-label="海岛要塞战术地图" title="点击打开战术地图"><div class="n-map-head"><strong>海岛要塞</strong><div class="n-map-tools" role="group" aria-label="地图缩放"><span class="n-map-coordinate"></span><button type="button" class="n-map-zoom-out" aria-label="缩小地图">−</button><button type="button" class="n-map-zoom-in" aria-label="放大地图">+</button><button type="button" class="n-map-reset">全图</button></div><span class="n-map-close-key"><kbd>M</kbd> 关闭</span></div><canvas aria-label="战术地图，滚轮缩放，拖动空地平移，拖动己方小队下令"></canvas><div class="n-fire-support" hidden><span role="status"></span><button type="button" disabled>确认舰炮支援</button></div><div class="n-command" hidden><header><strong>己方指挥部</strong><span class="n-command-focus"></span></header><div class="n-command-lines"><span></span><span></span><span></span></div><div class="n-command-options"><button type="button" data-command="advance">推进</button><button type="button" data-command="hold">固守</button><button type="button" data-command="withdraw">撤回</button><button type="button" data-command="naval">舰炮落点</button><button type="button" data-command="clear">撤销指令</button></div><div class="n-command-status" role="status"></div></div><span class="n-map-hint">M 地图 · 点击展开</span><ul class="n-map-legend"><li><i class="you" style="--map-key:#fff7de"></i>你的位置</li><li><i class="assault" style="--map-key:#bde6a8"></i>登陆方</li><li><i class="defense" style="--map-key:#ffad88"></i>守备方</li><li><i class="assault" style="--map-key:#ffe2a2"></i>大点为队长</li><li><i class="gun" style="--map-key:#eee2bf"></i>机枪位</li></ul></section><section class="n-personal"><strong></strong><span><b>115</b> HP</span><div><i></i></div></section><section class="n-weapons"><div></div><b></b><small class="n-reload"></small><small class="n-grenade"></small></section><section class="n-death" hidden><strong role="status"></strong><span></span><time></time></section><div class="n-prompt" role="status"></div>';
     const bubble=document.createElement('div');
     bubble.className='n-speech';bubble.hidden=true;
     bubble.innerHTML='<strong>总指挥官</strong><span></span>';
