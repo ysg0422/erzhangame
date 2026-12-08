@@ -7194,6 +7194,16 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     }
     for(let i=0;i<LANDING_EXTRAS;i++) {
       if(state.intro) updateLandingActor(state,i,boatTime,filmedCrew>=0&&i>=filmedCrew&&i<filmedCrew+3);
+      else if(state.player?.onBoat&&Math.floor(i/3)===state.boatIndex) {
+        const boat=state.world.boats[state.boatIndex],slot=i%3,a=state.dummy;
+        a.x=boat.x+(slot===1?1.02:slot===0?-1.02:0);
+        a.z=boat.z+(slot===2?-.72:.42);
+        a.y=boat.body.position.y+boatDeckY;
+        a.yaw=(slot-1)*.14;
+        a.health=100;a.fallAt=-99;a.crouch=slot===2?.32:.08;a.aim=.18;a.motion=0;a.walking=false;a.run=0;
+        a.turnPose=0;a.brake=0;a.aimPitch=0;a.travelX=0;a.travelZ=-1;a.pace=slot*1.9;
+        pose(state,a,bots.length+i,false);
+      }
       else pose(state,state.dummy,bots.length+i,true);
     }
     const time=actionTime(state);
