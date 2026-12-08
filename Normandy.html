@@ -5045,6 +5045,16 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       if (resolution!==null) return;
       terrainDamage=damage;
       battle.time+=dt;
+      /* 西线登陆部队的首要目标：先拿下 D 西北补给站 */
+      if(battle.westSupply.owner!==0) {
+        for(const bot of bots) {
+          if(bot.team!==0||bot.health<=0||bot.landing||bot.squad?.lane!==0||bot.unitOrder||bot.fieldSquad?.order) continue;
+          if(dist2(bot.x,bot.z,WEST_SUPPLY.x,WEST_SUPPLY.z)<18**2) continue;
+          bot.unitOrder={x:WEST_SUPPLY.x,z:WEST_SUPPLY.z,until:battle.time+150,supply:true};
+        }
+      } else {
+        for(const bot of bots) if(bot.unitOrder?.supply) bot.unitOrder=null;
+      }
       const timeUp=battle.time>=battle.deadline-1e-7;
       if(timeUp) battle.time=battle.deadline;
       const enteredFinal=!battle.finalPush&&battle.time>=FINAL_PUSH_START-1e-7;
