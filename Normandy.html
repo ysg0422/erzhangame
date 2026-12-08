@@ -441,13 +441,21 @@ body.commander-mode .n-death, body.commander-mode .n-support { display: none !im
   font: inherit; font-weight: 700; pointer-events: auto; cursor: pointer;
 }
 .n-respawn-now:hover, .n-respawn-now:focus-visible { background: #f0dfb6; }
-.n-cross { position: absolute; top: 50%; left: 50%; width: 18px; height: 18px; translate: -50% -50%; color: #f8eed0; opacity: .89; }
-.n-cross::after, .n-cross::before, .n-cross i { content: ""; position: absolute; background: currentColor; }
-.n-cross::before { top: 8px; left: 0; width: 6px; height: 1px; }
-.n-cross::after { top: 8px; right: 0; width: 6px; height: 1px; }
-.n-cross i { left: 8px; top: 0; height: 6px; width: 1px; }
-.n-cross i:last-child { top: auto; bottom: 0; }
-.n-cross.aim { scale: .74; opacity: .8; filter: drop-shadow(0 0 1px #171b17); }
+.n-cross {
+  --gap: 5px; --aim-gap: 3px; --len: 6px; --thick: .8px; --dot: 1.5px; --ring: 0px; --alpha: .9;
+  position: absolute; top: 50%; left: 50%; width: 0; height: 0;
+  color: #f6edd2; opacity: var(--alpha); pointer-events: none;
+  filter: drop-shadow(0 0 .6px #0b0e0a);
+}
+.n-cross::after, .n-cross::before, .n-cross i, .n-cross b { content: ""; position: absolute; display: block; background: currentColor; }
+.n-cross::before { right: calc(var(--gap) + var(--len)); top: 0; width: var(--len); height: var(--thick); translate: 0 -50%; }
+.n-cross::after { left: calc(var(--gap) + var(--len)); top: 0; width: var(--len); height: var(--thick); translate: 0 -50%; }
+.n-cross i { left: 0; bottom: calc(var(--gap) + var(--len)); width: var(--thick); height: var(--len); translate: -50% 0; }
+.n-cross i + i { bottom: auto; top: calc(var(--gap) + var(--len)); }
+.n-cross b { left: 0; top: 0; width: var(--dot); height: var(--dot); border-radius: 50%; translate: -50% -50%; }
+.n-cross[data-shape="plain"] b, .n-cross[data-shape="fine"] b { display: none; }
+.n-cross[data-shape="ring"] b { width: var(--ring); height: var(--ring); background: none; border: var(--thick) solid currentColor; opacity: .72; }
+.n-cross.aim { --gap: var(--aim-gap); opacity: calc(var(--alpha) * .92); filter: drop-shadow(0 0 .4px #0b0e0a); }
 .n-kill-confirm { position: absolute; top: calc(50% + 45px); left: 50%; translate: -50% 0; color: #ffdf9a; border-bottom: 1px solid #e6b970; background: #181b17dc; padding: 4px 11px; font-size: 13px; font-weight: 800; white-space: nowrap; letter-spacing: .06em; }
 .wide-map .n-kill-confirm, .weapon-wheel-open .n-kill-confirm { visibility: hidden; }
 .n-scope { position: absolute; inset: 0; opacity: 0; transition: opacity .12s linear; pointer-events: none;
@@ -2195,10 +2203,10 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     {name:'西滩哨站',x:-338,z:-62,w:36,d:24,buildings:[
       [-8,-5,11,7,3.8,'signals'],[8,-4,10,7,3.1,'barracks'],
     ],crates:[[-11,4],[11,4]]},
-    {name:'西部补给站',x:-280,z:-282,w:42,d:28,buildings:[
+    {name:'西北补给站',x:-300,z:-200,w:42,d:28,buildings:[
       [-9,-5,13,10,4.2,'garage'],[9,-6,12,8,3.5,'stores'],
     ],crates:[[-13,4],[11,3],[14,5],[-13,7]]},
-    {name:'西北驻地',x:-252,z:-315,w:46,d:30,buildings:[
+    {name:'西北驻地',x:-240,z:-190,w:46,d:30,buildings:[
       [-12,-6,14,8,3.8,'barracks'],[10,-6,13,8,3.5,'medical'],[14,6,9,6,3.1,'stores'],
     ],crates:[[-13,5],[-16,7]]},
   ].map(site=>{
@@ -2213,6 +2221,12 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       crates:site.crates.map(([dx,dz])=>[x+dx,z+dz,1.6,1.2,1.05])};
   });
   const INLAND_BUILDINGS=HQ_BUILDINGS.concat(WEST_OUTPOSTS.flatMap(site=>site.buildings));
+  const WEST_SUPPLY={x:WEST_OUTPOSTS[1].x,z:WEST_OUTPOSTS[1].z,label:'西北补给站',radius:32};
+  const TREE_CLEARINGS=[
+    {x:WEST_SUPPLY.x,z:WEST_SUPPLY.z,rx:52,rz:38},
+    {x:302,z:-94,rx:58,rz:42},
+    {x:0,z:222,rx:40,rz:28},
+  ];
   const OUTPOST_WALLS=WEST_OUTPOSTS.flatMap(site=>site.walls);
   const OUTPOST_CRATES=WEST_OUTPOSTS.flatMap(site=>site.crates);
   function outpostEdge(site,x,z) {
@@ -2320,6 +2334,16 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     [-300,-40,16,-1,.1],[290,-60,16,-1,.1],
     [-330,-20,14,-1,.1],[330,-30,14,-1,.1],
     [120,-310,16,-1,.1],[-120,-310,16,1,.1],
+    /* 东岭红堡环形壕沟 */
+    [250,-88,14,1,.15],[350,-88,14,-1,.15],[250,-122,14,1,-.15],[350,-122,14,-1,-.15],
+    [280,-56,12,1,.25],[320,-56,12,-1,.25],[280,-154,12,1,-.25],[320,-154,12,-1,-.25],
+    [302,-90,12,1,.62],
+    /* 西北补给站外围壕沟 */
+    [-316,-186,13,1,.12],[-284,-186,13,-1,.12],[-316,-214,13,1,-.12],[-284,-214,13,-1,-.12],
+    [-300,-170,14,-1,.18],
+    /* 南滩三路接近壕沟 */
+    [-52,242,15,1,.08],[52,242,15,-1,.08],[-36,208,14,1,-.08],[36,208,14,-1,-.08],
+    [-18,170,12,1,.1],[18,170,12,-1,.1],
   ].map(([x,z,length,side,slope])=>trenchSegment(x,z,1,side,length,1.36,slope));
   for(const trench of EXTRA_TRENCHES){
     const lane=trench.x<-70?0:trench.x>90?2:1;
@@ -2336,8 +2360,8 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     {name:'中央兵站',x:72,z:8,lane:1},
     {name:'西侧军营',x:-86,z:22,lane:0},
     {name:'西岸补给站',x:-338,z:-62,lane:0},
-    {name:'西部补给站',x:-280,z:-282,lane:0},
-    {name:'西北驻地',x:-252,z:-315,lane:0},
+    {name:'西北补给站',x:-300,z:-200,lane:0},
+    {name:'西北驻地',x:-240,z:-190,lane:0},
     {name:'东侧补给站',x:101,z:28,lane:2},
     {name:'东侧车库',x:48,z:-2,lane:2},
   ];
@@ -2351,9 +2375,9 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     return {name,positions:[0,-6,6,-12,12].map(offset=>[x+offset,trench?trenchCenter(trench,x+offset):z])};
   }));
   const DEEP_RESPAWNS=[
-    {name:'西岸后撤点',positions:[[-500,0],[-490,-60],[-470,50]]},
-    {name:'北岭后撤点',positions:[[-120,-320],[0,-330],[120,-320]]},
-    {name:'东岸后撤点',positions:[[500,0],[490,-60],[470,50]]},
+    {name:'西岸后撤点',positions:[[-460,20],[-440,60],[-420,80]]},
+    {name:'北岭后撤点',positions:[[-120,-300],[0,-300],[90,-280]]},
+    {name:'东岸后撤点',positions:[[480,20],[460,60],[440,80]]},
   ];
   const trenchCells=new Map(),trenchCellKey=(column,row)=>row*256+column;
   for(const trench of trenchList) {
@@ -2412,13 +2436,13 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
   };
   const LANDING_ANGLES = [Math.PI/2, Math.PI/2+.20, Math.PI/2-.20, 0, Math.PI, -Math.PI/2];
   const HILLS = [
-    {x:0,z:0,rx:138,rz:118,h:120},
-    {x:-292,z:-78,rx:128,rz:100,h:95},
-    {x:302,z:-92,rx:124,rz:94,h:90},
-    {x:-235,z:190,rx:112,rz:86,h:70},
-    {x:264,z:184,rx:118,rz:90,h:75},
-    {x:8,z:-250,rx:150,rz:84,h:65},
-    {x:-95,z:100,rx:82,rz:68,h:50},
+    {x:0,z:0,rx:340,rz:300,h:32},
+    {x:-292,z:-78,rx:165,rz:135,h:48},
+    {x:302,z:-92,rx:165,rz:130,h:46},
+    {x:-235,z:190,rx:140,rz:110,h:40},
+    {x:264,z:184,rx:145,rz:115,h:42},
+    {x:8,z:-250,rx:180,rz:110,h:38},
+    {x:-95,z:100,rx:120,rz:100,h:16},
   ];
   function beachLane(x,z) {
     const angle=Math.atan2(z-ISLAND.cz,x-ISLAND.cx);
@@ -2440,8 +2464,8 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
   }
   const BUNKERS = [
     /* 六座环岛滩头要塞 */
-    { x: 0, z: 300, w: 8.6, h: 5.6 }, { x: 470, z: 80, w: 8.0, h: 5.2 },
-    { x: -470, z: 80, w: 8.0, h: 5.2 }, { x: 0, z: -300, w: 8.6, h: 5.6 },
+    { x: 0, z: 258, w: 8.6, h: 5.6 }, { x: 470, z: 80, w: 8.0, h: 5.2 },
+    { x: -470, z: 80, w: 8.0, h: 5.2 }, { x: 0, z: -258, w: 8.6, h: 5.6 },
     { x: 360, z: 220, w: 7.8, h: 5.1 }, { x: -360, z: 220, w: 7.8, h: 5.1 },
     { x: 360, z: -220, w: 7.8, h: 5.1 }, { x: -360, z: -220, w: 7.8, h: 5.1 },
     /* 中央山地制高点：重机枪交叉火力 */
@@ -2473,7 +2497,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     { name:'南滩登陆', angle:Math.PI/2, boat:2, detail:'从南岸正滩上岸，正面通往 B 点通道。' },
     { name:'东南滩登陆', angle:Math.PI/2-.20, boat:4, detail:'从东南湾上岸，沿东岭侧翼接近 C 点。' },
     { name:'东岸滩头', angle:0, boat:-1, detail:'东岸断崖下的隐蔽滩头，直接威胁东岭后方。' },
-    { name:'西岸滩头', angle:Math.PI, boat:-1, detail:'西岸礁石间的登陆点，可绕到西岭背面。' },
+    { name:'西岸滩头', angle:Math.PI, boat:-1, detail:'从西岸礁石间登陆，先夺 D 西北补给站，再转向西岭。' },
     { name:'北岸滩头', angle:-Math.PI/2, boat:-1, detail:'北岸冷门滩头，直插敌军总部后山。' },
   ];
   const BEACH_SPAWNS = BEACH_DEFS.map(def=>{
@@ -2482,6 +2506,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
   });
   /* 从六处滩头通向中央山地的进攻道路（地形着色 + 地图道路共用） */
   const ASSAULT_ROADS = BEACH_SPAWNS.map((site,index)=>{
+    if(index===4) return [[site.x,site.z],[WEST_SUPPLY.x,WEST_SUPPLY.z],[POINTS[0].x,POINTS[0].z],[HQ.x,HQ.z]];
     const point=index<3?POINTS[index]:index===5?null:POINTS[index===3?2:0];
     return point?[[site.x,site.z],[point.x,point.z],[HQ.x,HQ.z]]:
       [[site.x,site.z],[0,-180],[HQ.x,HQ.z]];
@@ -2503,6 +2528,19 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
   );
   for(let i=0;i<6;i++) MOUNTS.push({x:704,z:448,team:i<3?0:1,portable:true,deployed:false,floor:0,pivotY:1.05,padBottom:0});
   for(let team=0;team<2;team++) MOUNTS.push({x:704,z:448,team,portable:true,playerOnly:true,deployed:false,floor:0,pivotY:1.05,padBottom:0});
+  /* 敌军小队点位：帐篷、沙袋、弹药箱与军旗，给高地/路口/滩头后方提供可见据点 */
+  const SQUAD_POSTS=[
+    {x:-300,z:-178,name:'西北补给站守备队'},
+    {x:320,z:-70,name:'东岭红堡机枪连'},
+    {x:-240,z:-174,name:'西北驻地警卫班'},
+    {x:-338,z:-44,name:'西滩哨站巡逻队'},
+    {x:0,z:222,name:'南滩通道阻击组'},
+    {x:-230,z:190,name:'西南高地小队'},
+    {x:230,z:190,name:'东南高地小队'},
+    {x:390,z:80,name:'东岸滩头哨位'},
+    {x:-390,z:80,name:'西岸滩头哨位'},
+    {x:0,z:-250,name:'北岭警戒班'},
+  ];
   BUNKER_SPAWNS.forEach(site=>{
     const bunker=BUNKERS[site.bunker];
     site.mount=MOUNTS.length;
@@ -2527,7 +2565,14 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     { x:-380,z:0,team:1,nest:true },
     { x:380,z:0,team:1,nest:true },
     { x:-235,z:245,team:1,nest:true },
-    { x:235,z:245,team:1,nest:true }
+    { x:235,z:245,team:1,nest:true },
+    /* 东岭红堡：环山四座重机枪巢，交叉封锁东岸与南侧通道 */
+    { x:262,z:-66,team:1,nest:true },{ x:342,z:-66,team:1,nest:true },
+    { x:262,z:-118,team:1,nest:true },{ x:342,z:-118,team:1,nest:true },
+    { x:302,z:-146,team:1,nest:true },
+    /* 西北补给站与南滩接近路的小队机枪位 */
+    { x:-316,z:-178,team:1,nest:true },{ x:-284,z:-222,team:1,nest:true },
+    { x:-78,z:232,team:1,nest:true },{ x:78,z:232,team:1,nest:true }
   );
   const BUNKER_GUN_EYE = 1.55;
   const BUNKER_AIM = { yaw:1.15, down:-.28, up:.23, rest:-.095 };
@@ -2578,30 +2623,30 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     {name:'中央南坡林地',x:95,z:-106,rx:40,rz:26},
     {name:'东谷树林',x:291,z:-176,rx:45,rz:37},
     {name:'后方密林',x:-125,z:-268,rx:49,rz:24},
-    {name:'高地背坡林带',x:128,z:-297,rx:45,rz:29},
-    {name:'西侧后方树林',x:-365,z:-166,rx:28,rz:39},
+    {name:'高地背坡林带',x:128,z:-220,rx:45,rz:29},
+    {name:'西侧后方树林',x:-300,z:-140,rx:38,rz:34},
     {name:'中央壕沟林',x:-28,z:-173,rx:34,rz:25},
     {name:'东侧苹果园',x:250,z:-74,rx:32,rz:23},
     {name:'中央坡西侧树丛',x:-72,z:-119,rx:23,rz:17},
     {name:'谷地榆林',x:59,z:-152,rx:24,rz:18},
     {name:'高地西麓果园',x:106,z:-194,rx:27,rz:20},
-    {name:'高地东南林带',x:267,z:-242,rx:29,rz:20},
-    {name:'南部林地',x:12,z:-385,rx:52,rz:24},
-    {name:'指挥部林带',x:82,z:-337,rx:27,rz:35},
-    {name:'西南树丛',x:-245,z:-299,rx:39,rz:24},
-    {name:'总部西林',x:-106,z:-343,rx:38,rz:48,hq:true},
-    {x:107,z:-351,rx:40,rz:43,hq:true},
-    {x:-71,z:-330,rx:43,rz:32,hq:true},
-    {x:3,z:-335,rx:54,rz:24,hq:true},
-    {x:76,z:-330,rx:49,rz:30,hq:true},
-    {x:-70,z:-264,rx:36,rz:32,hq:true},
-    {x:60,z:-253,rx:34,rz:31,hq:true},
-    {x:161,z:-342,rx:46,rz:39,hq:true},
-    {x:-159,z:-281,rx:36,rz:36,hq:true},
+    {name:'高地东南林带',x:267,z:-210,rx:29,rz:20},
+    {name:'南部林地',x:12,z:-285,rx:52,rz:24},
+    {name:'指挥部林带',x:82,z:-250,rx:27,rz:35},
+    {name:'西南树丛',x:-230,z:-200,rx:39,rz:24},
+    {name:'总部西林',x:-110,z:-80,rx:38,rz:48,hq:true},
+    {x:110,z:-80,rx:40,rz:43,hq:true},
+    {x:-70,z:-130,rx:43,rz:32,hq:true},
+    {x:0,z:-150,rx:54,rz:24,hq:true},
+    {x:70,z:-130,rx:49,rz:30,hq:true},
+    {x:-70,z:-165,rx:36,rz:32,hq:true},
+    {x:60,z:-165,rx:34,rz:31,hq:true},
+    {x:161,z:-110,rx:46,rz:39,hq:true},
+    {x:-159,z:-110,rx:36,rz:36,hq:true},
     /* 扩大后的东/西/北岸山林 */
     {x:470,z:40,rx:74,rz:58},{x:-470,z:45,rx:78,rz:60},
-    {x:390,z:-150,rx:66,rz:54},{x:-390,z:-145,rx:64,rz:52},
-    {x:0,z:-275,rx:98,rz:46},{x:260,z:255,rx:64,rz:50},{x:-260,z:250,rx:66,rz:52},
+    {x:390,z:-150,rx:66,rz:54},{x:-270,z:-140,rx:64,rz:52},
+    {x:0,z:-275,rx:98,rz:46},{x:250,z:190,rx:64,rz:50},{x:-260,z:250,rx:66,rz:52},
   ];
   const WRECKS = [[-240,340,'tank'],[180,345,'halftrack'],[-100,355,'boat'],[320,300,'boat'],[80,365,'boat'],
     [-350,320,'boat'],[260,330,'boat']];
@@ -2679,44 +2724,49 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     }
     // 海床：向岸缓升，最低 -7.4
     if (off < 0) return Math.max(-7.4, off*.159);
-    // 滩宽约 16 m，然后是一道 26 m 的崖，崖在冲沟里被拉长成可走的坡道。
+    // 宽滩 + 低矮海堤 + 长缓坡：滩头不再是一堵 26 m 的直崖。
     const lane = Math.max(gully(x), beachLane(x,z));
-    const width = 8 + 24*lane;
-    const rise = smooth(16, 16 + width, off);
-    const plateau = 26 + 3.4*Math.sin(x*.019) + 2.2*Math.cos(x*.041) + 1.6*Math.sin(z*.017);
+    const beach = 24 + 7*lane;
+    const bankWidth = 40 + 24*lane;
+    const climbWidth = 82 + 58*lane;
+    const bankHeight = 12 + 3*lane;
+    const bankRise = smooth(beach, beach + bankWidth, off);
+    const inlandRise = smooth(beach + bankWidth*.48, beach + bankWidth + climbWidth, off);
+    const plateau = 18 + 3.4*Math.sin(x*.019) + 2.2*Math.cos(x*.041) + 1.6*Math.sin(z*.017);
     let mountain = 0;
     for(const h of HILLS) {
       const dx=(x-h.x)/h.rx,dz=(z-h.z)/h.rz;
       mountain += h.h*Math.exp(-(dx*dx+dz*dz));
     }
-    mountain *= smooth(14,36,off);
+    mountain *= smooth(beach+8,beach+28,off);
     const ridgeNoise = (4.6*Math.sin(x*.021+z*.017)+3.1*Math.cos(x*.028-z*.012))*
-      smooth(40,150,off)*(1-smooth(200,330,off));
+      smooth(46,160,off)*(1-smooth(210,340,off));
     const rolling = 1.7*Math.sin(x*.044 + z*.025) + 1.2*Math.cos(x*.035 - z*.05) + .8*Math.sin(z*.087);
-    const folds = smooth(9, 33, off)*(1 - smooth(120, 240, off))*
-      (.55*Math.sin(x*.091 + z*.035 + Math.sin(z*.058)) + .38*Math.cos(x*.103 - z*.126));
+    const folds = smooth(beach*.5, 40, off)*(1 - smooth(130, 250, off))*
+      (.55*Math.sin(x*.091 + z*.035 + Math.sin(z*.058)) + .38*Math.cos(x*.103-z*.126));
     const knoll = 8*Math.exp(-(((x-180)**2)/14000 + ((z+180)**2)/11000));
-    const rim = 5*smooth(330, 470, Math.hypot(x-ISLAND.cx,z-ISLAND.cz));
-    return .04*Math.min(off, 16) +
-      rise*(plateau + rolling*(.55 + .35*lane) + knoll + rim + mountain + ridgeNoise) +
-      folds*(.35 + .65*smooth(16 + width, 150, off));
+    const rim = 5*smooth(340, 480, Math.hypot(x-ISLAND.cx,z-ISLAND.cz));
+    return .021*Math.min(off, beach) +
+      bankRise*(bankHeight + rolling*.24) +
+      inlandRise*(plateau - bankHeight + rolling*(.55 + .35*lane) + knoll + rim + mountain + ridgeNoise) +
+      folds*(.32 + .68*smooth(beach + bankWidth, 170, off));
   }
   const bunkerFloors = BUNKERS.map((b,index)=>{
     const site=BUNKER_SPAWNS.find(site=>site.bunker===index);
     return {...b, frontPad:site?.frontPad??0, frontGrade:site?.frontGrade??0, y:naturalTerrain(b.x,b.z)};
   });
-  const hqGroundY=naturalTerrain(HQ.x,HQ.z);
+  const hqGroundY=naturalTerrain(HQ.x,HQ.z)+.4;
   for(const site of WEST_OUTPOSTS) site.y=naturalTerrain(site.x,site.z);
   function groundLevel(x,z) {
     const hqEdge=Math.max(Math.abs(x-HQ.x)-HQ.w/2,Math.abs(z-HQ.z)-HQ.d/2);
-    if(hqEdge<19) {
-      if(hqEdge<=2) return hqGroundY;
-      return mix(hqGroundY,naturalTerrain(x,z),smooth(2,19,hqEdge));
+    if(hqEdge<130) {
+      if(hqEdge<=50) return hqGroundY;
+      return mix(hqGroundY,naturalTerrain(x,z),smooth(50,130,hqEdge));
     }
     if(x<-220) for(const site of WEST_OUTPOSTS) {
       const edge=outpostEdge(site,x,z);
       if(edge<=1) return site.y;
-      if(edge<10) return mix(site.y,naturalTerrain(x,z),smooth(1,10,edge));
+      if(edge<22) return mix(site.y,naturalTerrain(x,z),smooth(1,22,edge));
     }
     for(const b of bunkerFloors) {
       if(Math.abs(x-b.x)>b.w/2+20||Math.abs(z-b.z)>b.h/2+22) continue;
@@ -3018,6 +3068,8 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     for(let i=0;i<count;i++) {
       const angle=groveRandom()*Math.PI*2,r=Math.sqrt(groveRandom());
       const x=grove.x+cos(angle)*r*grove.rx,z=grove.z+sin(angle)*r*grove.rz;
+      if(coastOff(x,z)<16||baseTerrain(x,z)<SEA+.55) continue;
+      if(TREE_CLEARINGS.some(c=>((x-c.x)/c.rx)**2+((z-c.z)/c.rz)**2<1)) continue;
       if(Math.abs(trenchDepth(x,z))>.13||blocked(x,z,grove.hq?2.45:2)||
          WEST_OUTPOSTS.some(site=>outpostEdge(site,x,z)<3)||
          INLAND_RUINS.some(([rx,rz,w,d])=>Math.abs(x-rx)<w/2+2&&Math.abs(z-rz)<d/2+2)||
@@ -3281,6 +3333,8 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     let nextSupportDecision=supportProfile.first;
     const battle = { bots, points, score, losses, commanders, fieldSquads, grenades, damage,changedGround,craters, smokes:[], naval:supportState(), mortar:supportState(), supply:[1,1], nextSmoke:[0,0,0], tickets:[...TICKETS], time: 0, phase: 1, finalPush:false,
       hqMode:true, commander:null, commanderDead:false, hqHold:0, deadline:DURATION,
+      westSupply:{...WEST_SUPPLY,owner:1,progress:-.98,counts:[0,0],capturedAt:0},
+      outpostAt:18,outpostIndex:1,
       breach:false, breachAt:0, breachForced:false, breachHold:0,
       attach(actor) { observer=actor; } };
     let capturedPoints=0, assaultOrdered=false, landingOffset=0;
@@ -3634,7 +3688,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     function defenderReinforcement(bot,lane) {
       // 只在军营/补给站/兵站集结，再从那里步行增援阵地；碉堡本身不刷兵
       const point=points[lane];
-      const bases=GERMAN_BASES.slice().sort((a,b)=>
+      const bases=GERMAN_BASES.filter(base=>battle.westSupply.owner!==0||base.name!==WEST_SUPPLY.label).slice().sort((a,b)=>
         dist2(a.x,a.z,point.x,point.z)-dist2(b.x,b.z,point.x,point.z));
       for(const base of bases) for(let k=0;k<9;k++) {
         const angle=(k/9)*Math.PI*2+(bot.slot||0)*.7;
@@ -4956,6 +5010,21 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
         if (p.owner===1) b++;
         if(p.owner>=0) battle.tickets[1-p.owner]=Math.max(0,battle.tickets[1-p.owner]-TICKET_POINT*(battle.finalPush?2:1)*.25);
       }
+      const supply=battle.westSupply;
+      supply.counts[0]=supply.counts[1]=0;
+      for(const actor of bots) {
+        if(actor.health>0 && dist2(supply.x,supply.z,actor.x,actor.z)<supply.radius*supply.radius) supply.counts[actor.team]++;
+      }
+      if(observer&&observer.health>0&&dist2(supply.x,supply.z,observer.x,observer.z)<supply.radius*supply.radius) supply.counts[observer.team]+=2;
+      const supplyLead=clamp(supply.counts[0]-supply.counts[1],-5,5);
+      if(supplyLead) supply.progress=clamp(supply.progress+Math.sign(supplyLead)*(.042+Math.abs(supplyLead)*.016),-1,1);
+      const supplyOwner=supply.owner;
+      if(supply.progress>.98) supply.owner=0;
+      else if(supply.progress<-.98) supply.owner=1;
+      if(supply.owner!==supplyOwner) {
+        supply.capturedAt=battle.time;
+        if(hooks.supply) hooks.supply(supply.owner);
+      }
       if (battle.phase===2) {
         const pointsPerTick=battle.finalPush?.5:.25;
         if (a>=2) score[0]+=pointsPerTick*(a===3?1.25:1);
@@ -5009,7 +5078,8 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       for(let team=0;team<2;team++) {
         const held=points.reduce((n,p)=>n+(p.owner===team?1:0),0);
         const behind=battle.tickets[team]<battle.tickets[1-team]-20?0.12:0;
-        const target=Math.min(1.5,1+held*0.16+behind);
+        const lostSupply=team===1&&battle.westSupply.owner===0?0.22:0;
+        const target=Math.min(1.5,1+held*0.16+behind+lostSupply);
         battle.supply[team]+=(target-battle.supply[team])*Math.min(1,dt*0.55);
       }
       if(battle.smokes.length) for(let i=battle.smokes.length-1;i>=0;i--) {
@@ -5039,6 +5109,31 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       let steps=0;
       while (controlClock>=.25&&steps<4) { controlClock-=.25; steps++; updateControl(); }
       if(steps===4) controlClock=Math.min(controlClock,.25);
+      /* 西侧补给站/驻地定期派出守备班；西北补给站被攻占后停产 */
+      if(battle.time>=battle.outpostAt) {
+        battle.outpostAt=battle.time+32;
+        const sites=WEST_OUTPOSTS.filter((site,index)=>!(index===1&&battle.westSupply.owner===0));
+        const site=sites[battle.outpostIndex++%sites.length];
+        if(site) {
+          const offsets=[5,0,-5,site.d/2-4,-site.d/2+4];
+          let count=0;
+          for(const dz of offsets) { count=battle.commanderSpawn(1,'rifle',site.x,site.z+dz); if(count) break; }
+          if(!count) {
+            const spare=bots.filter(bot=>bot.team===1&&bot.health<=0&&!bot.landing&&!bot.possessed&&!bot.commander).slice(0,4);
+            for(const bot of spare) {
+              bot.garrison=false;bot.garrisonMount=null;bot.mgCrew=null;
+              bot.hqGuard=false;bot.mgOperator=false;
+            }
+            for(const dz of offsets) { count=battle.commanderSpawn(1,'rifle',site.x,site.z+dz); if(count) break; }
+          }
+          if(count) {
+            for(const bot of bots) if(bot.team===1&&bot.health>0&&dist2(bot.x,bot.z,site.x,site.z)<15**2) {
+              bot.outpostPost=null;
+              bot.unitOrder={x:POINTS[0].x,z:POINTS[0].z,until:battle.time+90};
+            }
+          }
+        }
+      }
       if(steps) {
         capturedPoints=points.reduce((count,p)=>count+(p.owner===0?1:0),0);
         if(battle.phase===2&&(capturedPoints===points.length||battle.finalPush||
@@ -5893,19 +5988,103 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     batch(resources.group,resources.pool.roof,resources.wall,gables);
     batch(resources.group,resources.pool.stone,resources.rock,rubble);
   }
+  function squadPosts(resources) {
+    const tents=[],poles=[],flags=[],bags=[],crates=[];
+    for(const post of SQUAD_POSTS) {
+      const y=terrain(post.x,post.z);
+      for(let i=0;i<10;i++) {
+        if(i===7||i===8) continue;
+        const a=i/10*Math.PI*2;
+        bags.push([post.x+Math.cos(a)*4.1,y+.25,post.z+Math.sin(a)*4.1,1.16,.34,.54,-a]);
+      }
+      tents.push([post.x-2.2,y+1.28,post.z+1.5,2.0,2.55,2.0,-.38]);
+      poles.push([post.x+2.6,y+2.1,post.z-1.7,.07,4.2,.07]);
+      flags.push([post.x+3.16,y+3.78,post.z-1.7,1.18,.7,.035]);
+      for(let i=0;i<3;i++) crates.push([post.x+1.3+(i%2)*.86,y+.3,post.z+1.4+Math.floor(i/2)*.82,.82,.58,.68,.2]);
+    }
+    batch(resources.group,resources.pool.branch,resources.sandbag,tents);
+    batch(resources.group,resources.pool.tube,resources.metal,poles);
+    batch(resources.group,resources.pool.box,resources.team[1],flags);
+    batch(resources.group,resources.pool.sack,resources.sandbag,bags);
+    batch(resources.group,resources.pool.box,resources.timber,crates);
+  }
+  function eastRedoubt(resources) {
+    const x=302,z=-94,y=terrain(x,z),g=new THREE.Group();
+    g.position.set(x,y,z);resources.group.add(g);
+    const box=(lx,ly,lz,w,h,d,mat,rot)=>place(g,resources.pool.box,mat,lx,ly,lz,w,h,d,rot);
+    const cyl=(lx,ly,lz,r,h,mat)=>place(g,resources.pool.tube,mat,lx,ly,lz,r,h,r);
+    const cone=(lx,ly,lz,r,h,mat)=>place(g,resources.pool.branch,mat,lx,ly,lz,r,h,r);
+    /* 东岭红堡：石砌核心 + 环形沙袋 + 瞭望塔 + 探照灯 */
+    box(0,.55,0,19,1.1,15,resources.concrete);
+    box(0,4.1,0,13,7.2,10,resources.wall);
+    box(0,7.95,0,14,.5,11,resources.concrete);
+    cone(0,9.8,0,8.2,3.4,resources.slate);
+    box(0,1.8,5.15,3.8,3.6,.24,resources.dark);
+    for(const wx of [-4.2,-1.4,1.4,4.2]) box(wx,5.2,5.12,1.25,1.6,.2,resources.dark);
+    for(const wx of [-4.2,0,4.2]) box(wx,5.2,-5.12,1.25,1.6,.2,resources.dark);
+    cyl(0,12.4,0,.08,4.2,resources.metal);
+    place(g,resources.pool.box,resources.team[1],0,14.7,0,2.4,1.4,.05);
+    for(let i=0;i<14;i++) {
+      if(i===6||i===7) continue;
+      const a=i/14*Math.PI*2;
+      box(Math.cos(a)*11.4,.28,Math.sin(a)*9.2,1.2,.36,.56,-a);
+    }
+    for(const [tx,tz] of [[-8.2,6.4],[8.2,6.4]]) {
+      box(tx,1.8,tz,3.2,3.6,3.2,resources.wall);
+      cone(tx,4.0,tz,2.4,1.8,resources.slate);
+    }
+    const tower=new THREE.Group();tower.position.set(8.6,0,-5.4);g.add(tower);
+    for(const [sx,sz] of [[-1.5,-1.5],[1.5,-1.5],[-1.5,1.5],[1.5,1.5]])
+      place(tower,resources.pool.box,resources.timber,sx,3.4,sz,.34,6.8,.34);
+    place(tower,resources.pool.box,resources.timber,0,7.0,0,4.2,.4,4.2);
+    place(tower,resources.pool.box,resources.wall,0,7.45,0,3.4,1.1,3.4);
+    place(tower,resources.pool.branch,resources.slate,0,8.8,0,2.7,1.7,2.7);
+    place(tower,resources.pool.tube,resources.metal,1.5,8.2,.8,.4,.6,.4);
+    place(tower,resources.pool.box,resources.glass,1.5,8.2,1.2,.5,.4,.18);
+    for(let i=0;i<5;i++) box(-7+i*3.5,.35,7.5,1.3,.7,.9,resources.timber);
+    collapseParts(g);
+  }
   function hqCompound(resources) {
     const y=terrain(HQ.x,HQ.z),g=new THREE.Group();g.position.set(HQ.x,y,HQ.z);resources.group.add(g);
     const box=(x,y,z,w,h,d,mat,rot)=>place(g,resources.pool.box,mat,x,y,z,w,h,d,rot);
     const cyl=(x,y,z,r,h,mat)=>place(g,resources.pool.tube,mat,x,y,z,r,h,r);
     const cone=(x,y,z,r,h,mat)=>place(g,resources.pool.branch,mat,x,y,z,r,h,r);
     const post=(x,z,w,d,h,mat)=>box(x,h/2,z,w,h,d,mat);
-    /* 围墙、门楼、墙顶沙袋 */
-    for(const [x,z,w,d] of HQ_WALLS) post(x,z,w,d,3.2,resources.concrete);
-    for(const sx of [-1,1]) box(sx*6,2.2,44,2,4.4,2,resources.wall);
-    box(0,4.65,44,14,.7,2.4,resources.concrete);
+    /* 围墙：石砌墙身、墙基、压顶与全线垛口 */
+    for(const [x,z,w,d] of HQ_WALLS) {
+      post(x,z,w,d,4.6,resources.wall);
+      box(x,.65,z,w+.9,1.3,d+.9,resources.concrete);
+      box(x,4.78,z,w+.36,.28,d+.36,resources.concrete);
+      const along=w>d,span=Math.max(w,d),count=Math.max(2,Math.floor(span/3.3));
+      for(let i=0;i<count;i++) {
+        const t=((i+.5)/count-.5)*span;
+        box(x+(along?t:0),5.02,z+(along?0:t),along?1.12:.7,.5,along?.7:1.12,resources.wall);
+      }
+    }
+    /* 外侧扶壁，压住高墙的轮廓 */
+    for(const [wx,wz,ww,wd] of [[-56,0,1.4,88],[56,0,1.4,88],[0,-44,112,1.4]]) {
+      const along=ww>wd,span=Math.max(ww,wd),count=Math.floor(span/10);
+      for(let i=0;i<count;i++) {
+        const t=((i+.5)/count-.5)*span;
+        box(wx+(along?t:0),2.1,wz+(along?0:t),along?.65:2.3,4.2,along?2.3:.65,resources.concrete);
+      }
+    }
+    /* 四角棱堡：方形石塔 + 垛口 + 尖顶 + 军旗 */
     for(const sx of [-1,1]) for(const sz of [-1,1]) {
-      box(sx*54,4,sz*42,3.6,8,3.6,resources.wall);
-      cone(sx*54,8.7,sz*42,3,2.2,resources.tile);
+      const tx=sx*54,tz=sz*42;
+      box(tx,5,tz,6.6,10,6.6,resources.wall);
+      box(tx,.75,tz,7.4,1.5,7.4,resources.concrete);
+      box(tx,10.25,tz,7.0,.5,7.0,resources.concrete);
+      for(const side of [-1,1]) {
+        for(let i=0;i<3;i++) {
+          const off=(i-1)*2.4;
+          box(tx+off,10.68,tz+side*3.15,1.35,.55,.8,resources.wall);
+          box(tx+side*3.15,10.68,tz+off,.8,.55,1.35,resources.wall);
+        }
+      }
+      cone(tx,12.2,tz,4.3,3.0,resources.slate);
+      cyl(tx,14.4,tz,.07,2.4,resources.metal);
+      place(g,resources.pool.box,resources.team[1],tx+.65,15.5,tz,1.25,.76,.035);
     }
     for(const [tx,tz] of [[-46,30],[46,30],[-46,-30],[46,-30]]) cone(tx,1.5,tz,2.2,3,resources.brush);
     for(let x=-40;x<=40;x+=8) box(x,.45,40,2.2,.8,.8,resources.sandbag);
@@ -6010,32 +6189,63 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     for(const sx of [-7,7]) post(28+sx,-32,.6,8,4,resources.timber);
     box(28,4.1,-32,17,.4,9,resources.tile);
     truck(28,-32,.4);
-    /* 庄园化：门楼双塔 + 外墙雉堞 */
-    for (const sx of [-1,1]) {
-      cyl(sx*8.4,3.4,44.6,2.0,6.8,resources.wall);
-      cone(sx*8.4,7.9,44.6,2.6,2.3,resources.slate);
-      box(sx*8.4,6.2,44.6,2.6,.5,2.6,resources.concrete);
+    /* 南门门楼：双塔、拱顶、铁栅与敞开的木门 */
+    for(const sx of [-1,1]) {
+      const tx=sx*8.2;
+      box(tx,4.6,44,4.4,9.2,4.8,resources.wall);
+      box(tx,.8,44,5.0,1.6,5.4,resources.concrete);
+      box(tx,9.35,44,4.8,.45,5.2,resources.concrete);
+      for(let i=-1;i<=1;i++) box(tx+i*1.35,9.86,42.1,1.1,.52,.72,resources.wall);
+      cone(tx,10.9,44,3.2,2.4,resources.slate);
+      cyl(tx,12.9,44,.07,3.2,resources.metal);
+      place(g,resources.pool.box,resources.team[1],tx+.65,14.0,44,1.25,.76,.035);
     }
-    for (const [wx,wz,ww,wd] of [[-56,0,1.4,88],[56,0,1.4,88],[0,-44,112,1.4]]) {
-      const along=ww>wd, span=Math.max(ww,wd), count=Math.floor(span/3.6);
-      for (let i=0;i<count;i++) {
-        const t=((i+.5)/count-.5)*span;
-        box(wx+(along?t:0),3.42,wz+(along?0:t),
-          along?1.1:.62,.44,along?.62:1.1,resources.wall);
-      }
+    box(0,5.9,44,12.6,1.2,3.6,resources.wall);
+    box(0,6.55,44,13.4,.45,3.2,resources.concrete);
+    for(let x=-4.8;x<=4.8;x+=1.2) cyl(x,4.55,44.15,.055,1.25,resources.metal);
+    for(const sx of [-1,1]) {
+      const door=box(sx*4.15,2.45,43.35,3.1,4.9,.24,resources.dark);
+      door.rotation.y=sx*.62;
     }
-    cyl(0,5.2,44.7,.07,3.4,resources.metal);
-    place(g,resources.pool.box,resources.team[1],0,7.0,44.7,2.2,1.3,.05);
-    /* 总部主堡：两层石砌指挥塔 + 四坡顶 + 旗杆 */
-    box(0,4.4,-33,11,8.8,8,resources.wall);
-    box(0,8.95,-33,11.8,.5,8.8,resources.concrete);
-    cone(0,10.2,-33,7.2,2.8,resources.slate);
-    for(const wx of [-3.2,0,3.2]) box(wx,5.6,-28.9,1.15,1.7,.18,resources.dark);
-    for(const wx of [-3.2,0,3.2]) box(wx,5.6,-37.1,1.15,1.7,.18,resources.dark);
-    for(const wx of [-5.6,5.6]) box(wx,6.9,-28.9,1.15,1.15,.2,resources.glass);
-    box(0,2.2,-28.85,2.4,4.4,.2,resources.dark);
-    cyl(0,12.9,-33,.09,3.4,resources.metal);
-    place(g,resources.pool.box,resources.team[1],0,14.7,-33,2.4,1.4,.05);
+    cyl(0,7.2,44.7,.07,3.4,resources.metal);
+    place(g,resources.pool.box,resources.team[1],0,9.0,44.7,2.2,1.3,.05);
+    /* 总部主堡：三层石砌指挥塔、角楼、露台、四坡顶、天线与军旗 */
+    box(0,.9,-30,21.5,1.8,17.5,resources.concrete);
+    box(0,7.4,-30,20,13,16,resources.wall);
+    box(0,14.15,-30,20.8,.5,16.8,resources.concrete);
+    box(0,14.8,-30,16.5,.8,12.5,resources.wall);
+    for(const sx of [-1,1]) for(const sz of [-1,1]) {
+      box(sx*11.4,7.4,sz*7.2-30,5.2,9.2,5.2,resources.wall);
+      cone(sx*11.4,12.6,sz*7.2-30,3.6,2.6,resources.slate);
+      cyl(sx*11.4,14.2,sz*7.2-30,.06,2.4,resources.metal);
+      place(g,resources.pool.box,resources.team[1],sx*11.4+.55,15.2,sz*7.2-30,1.05,.64,.035);
+    }
+    box(0,18.8,-32,12,7.6,10,resources.wall);
+    box(0,22.85,-32,13,.45,11,resources.concrete);
+    cone(0,24.9,-32,7.6,3.8,resources.slate);
+    for(const wx of [-6.4,-2.2,2.2,6.4]) box(wx,8.2,-21.9,1.5,2.1,.18,resources.dark);
+    for(const wx of [-5.4,-2.7,0,2.7,5.4]) box(wx,11.6,-21.9,1.25,1.7,.18,resources.dark);
+    for(const wx of [-4.8,-1.6,1.6,4.8]) box(wx,19.6,-26.9,1.2,1.8,.18,resources.dark);
+    box(0,2.7,-21.85,4.4,5.4,.24,resources.dark);
+    for(const sx of [-1,1]) place(g,resources.pool.box,resources.team[1],sx*7.4,9.2,-21.82,2.0,5.0,.06);
+    box(0,13.65,-21.2,12,.35,3.2,resources.concrete);
+    for(let x=-5.4;x<=5.4;x+=2.7) box(x,14.25,-19.8,.22,1.0,.22,resources.metal);
+    cyl(0,27.2,-32,.1,5.4,resources.metal);
+    place(g,resources.pool.box,resources.team[1],0,30.2,-32,3.0,1.75,.05);
+    /* 中央石板大道、阅兵场与四面军旗 */
+    box(0,.08,10,12,.16,68,resources.earth);
+    box(0,.09,19,62,.18,9,resources.earth);
+    box(0,.05,68,10,.12,50,resources.earth);
+    cyl(0,.24,8,4.2,.48,resources.concrete);
+    cyl(0,.5,8,3.25,.1,resources.dark);
+    for(const [fx,fz] of [[-30,42],[30,42],[-52,0],[52,0],[0,-41]]) {
+      cyl(fx,3.0,fz,.065,5.2,resources.metal);
+      place(g,resources.pool.box,resources.team[1],fx+.6,5.0,fz,1.2,.72,.035);
+    }
+    for(const [fx,fz] of [[-18,34],[18,34],[-18,14],[18,14]]) {
+      box(fx,.35,fz,2.4,.55,1.1,resources.sandbag);
+      box(fx,.72,fz-.1,1.8,.32,.9,resources.sandbag);
+    }
     collapseParts(g);
   }
   function batch(parent, geometry, material, items, dynamic=false) {
@@ -6236,7 +6446,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     world.bunkers=new Map();
     world.statics=[...BUNKERS.map(b=>{const g=bunker(resources,b);world.bunkers.set(b,g);return g;}),...HOUSES.map((h,i)=>house(resources,world.groundHeight,h,i))];
     church(resources,world.groundHeight,190,-205);
-    hqCompound(resources);inlandBuildings(world);
+    hqCompound(resources);inlandBuildings(world);squadPosts(resources);eastRedoubt(resources);
     const cap=new THREE.Group();
     place(cap,resources.pool.box,resources.dark,0,.06,0,.36,.14,.38);
     place(cap,resources.pool.box,resources.team[1],0,.16,0,.37,.07,.37);
@@ -6254,6 +6464,13 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       return flag;
     });
     world.flags.forEach(f=>f.visible=false);
+    /* 西北补给站：可攻占目标，旗色随归属切换 */
+    {
+      const y=terrain(WEST_SUPPLY.x,WEST_SUPPLY.z);
+      place(resources.group,resources.pool.tube,resources.metal,WEST_SUPPLY.x,y+2.2,WEST_SUPPLY.z,.08,4.4,.08);
+      world.westSupplyFlag=place(resources.group,resources.pool.box,resources.team[1],
+        WEST_SUPPLY.x+.68,y+3.9,WEST_SUPPLY.z,1.35,.8,.035);
+    }
     /* 兵站：旗杆 + 补给箱，出兵从这里出发 */
     for(const depot of DEPOTS) {
       const y=terrain(depot.x,depot.z);
@@ -6371,7 +6588,8 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     for(let i=0;i<190;i++) {
       const a=palmRandom()*Math.PI*2,off=23+palmRandom()*38,p=islandPoint(a,off);
       if(gully(p.x)>.52&&p.z>-20) continue;
-      if(groundTrack(p.x,p.z)<5||blocked(p.x,p.z,1.2)||coastOff(p.x,p.z)<20) continue;
+      if(groundTrack(p.x,p.z)<5||blocked(p.x,p.z,1.2)||coastOff(p.x,p.z)<26||terrain(p.x,p.z)<SEA+.8) continue;
+      if(TREE_CLEARINGS.some(c=>((p.x-c.x)/c.rx)**2+((p.z-c.z)/c.rz)**2<1)) continue;
       if(BUNKERS.some(b=>Math.abs(p.x-b.x)<b.w/2+6&&Math.abs(p.z-b.z)<b.h/2+6)) continue;
       if(POINTS.some(q=>dist2(p.x,p.z,q.x,q.z)<14**2)) continue;
       if(MOUNTS.some(m=>!m.portable&&dist2(p.x,p.z,m.x,m.z)<7**2)) continue;
@@ -6389,6 +6607,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     batch(resources.group,resources.pool.branch,resources.leaf,palmFronds);
     batch(resources.group,resources.pool.dome,resources.forest[2],palmCrowns);
 
+    const nestBags=[];
     world.mounts=MOUNTS.map(({x,z,team,bunker,floor:y,pivotY,padBottom,portable})=>{
       const group=new THREE.Group();
       group.position.set(x,pivotY,z);
@@ -6414,9 +6633,14 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
         place(resources.group,resources.pool.box,resources.timber,x,(y+padBottom)*.5,z,width,y-padBottom,depth);
         place(resources.group,resources.pool.tube,resources.metal,x,y+.52,z,.21,1.04,.21);
         place(resources.group,resources.pool.box,resources.metal,x,y+.07,z,.60,.14,.54);
+        for(let i=0;i<12;i++) {
+          const a=i/12*Math.PI*2;
+          nestBags.push([x+Math.cos(a)*3.05,y+.26,z+Math.sin(a)*3.05,1.12,.34,.52,-a]);
+        }
       }
       return {group,model,cover:model.getObjectByName('cover')};
     });
+    batch(resources.group,resources.pool.sack,resources.sandbag,nestBags);
     return world;
   }
   function morph(mesh,index,x,y,z,sx,sy,sz,yaw=0,pitch=0,roll=0) {
@@ -6806,6 +7030,48 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     m1919a4:{lift:.055,travel:.045,side:.010,settle:.14},
     mg42:{lift:.072,travel:.054,side:.013,settle:.116},
   };
+  // Reticle geometry follows each gun's sights and effective range: bolt rifles get a tight
+  // four-arm cross, SMGs a wider close-range gap, machine guns an open post, pistols/rockets a ring.
+  const RETICLES={
+    rifle:{gap:5,len:6.5,thick:.8,dot:1.4,alpha:.91,shape:'cross'},
+    smg:{gap:7,len:4.5,thick:.8,dot:1.2,alpha:.87,shape:'cross'},
+    support:{gap:9,len:4.5,thick:.8,dot:0,alpha:.85,shape:'plain'},
+    sniper:{gap:3,len:8.5,thick:.7,dot:0,alpha:.95,shape:'fine'},
+    pistol:{gap:6,len:4,thick:.8,dot:1.3,alpha:.9,shape:'ring',ring:10},
+    launcher:{gap:12,len:4.5,thick:.9,dot:0,alpha:.9,shape:'ring',ring:20},
+    m1919a4:{gap:10,len:5,thick:.8,dot:0,alpha:.84,shape:'plain'},
+    mg42:{gap:8,len:5,thick:.8,dot:0,alpha:.84,shape:'plain'},
+  };
+  const GUN_RETICLES={
+    m1903a3:{gap:5,len:7,dot:0}, kar98k:{gap:5,len:7,dot:0}, lee_no4:{gap:5,len:7.5,dot:0},
+    mas36:{gap:5,len:7,dot:0}, m1_garand:{gap:6,len:6,dot:1.3}, m1_carbine:{gap:7,len:5,dot:1.2},
+    g43:{gap:6,len:6,dot:1.2}, stg44:{gap:7,len:5,dot:1.1},
+    thompson_m1a1:{gap:7,len:4.5}, mp40:{gap:8,len:4}, sten_mkii:{gap:8,len:4,dot:0},
+    m3:{gap:9,len:3.5}, mp34:{gap:7,len:5},
+    bar_m1918a2:{gap:9,len:5}, bren_mkii:{gap:10,len:4.5}, fg42:{gap:8,len:5,dot:0,shape:'plain'},
+    m1903a4:{gap:3,len:8.5}, kar98k_zf:{gap:3,len:8.5}, lee_no4t:{gap:3,len:8.5}, g43_zf4:{gap:3.5,len:8},
+    m1911a1:{gap:6,len:4,ring:9}, p38:{gap:6.5,len:4,ring:9}, p08:{gap:7,len:4,ring:9.5},
+    hi_power:{gap:6,len:4,ring:9}, webley_mk6:{gap:7,len:4.5,ring:11},
+    m1_bazooka:{gap:12,len:5,ring:20}, panzerschreck:{gap:12,len:5,ring:20},
+  };
+  const RETICLE_CACHE={};
+  function reticleFor(id) {
+    if(RETICLE_CACHE[id]) return RETICLE_CACHE[id];
+    const category=PLAYER_WEAPONS[id]&&PLAYER_WEAPONS[id].category;
+    return RETICLE_CACHE[id]={...(RETICLES[category]||RETICLES.rifle),...(GUN_RETICLES[id]||{})};
+  }
+  function applyReticle(el,id) {
+    const r=reticleFor(id),s=el.style;
+    el.dataset.gun=id;
+    el.dataset.shape=r.shape||'cross';
+    s.setProperty('--gap',r.gap+'px');
+    s.setProperty('--aim-gap',Math.max(2,r.gap*.55).toFixed(1)+'px');
+    s.setProperty('--len',r.len+'px');
+    s.setProperty('--thick',r.thick+'px');
+    s.setProperty('--dot',r.dot+'px');
+    s.setProperty('--ring',(r.ring||0)+'px');
+    s.setProperty('--alpha',String(r.alpha));
+  }
   const recoilProfile=id=>RECOIL[id]||RECOIL[PLAYER_WEAPONS[id].category];
   function updateRecoil(state,p,id) {
     const {lift,travel,side,settle}=recoilProfile(id);
@@ -8045,8 +8311,8 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     if(refs.cmdBox)refs.cmdBox.hidden=true;
     // 先按原身体位置确定镜头焦点，然后让身体彻底撤出战场
     cmd.x=clamp(p.x,-W+70,W-70);cmd.z=clamp(p.z,-D+70,D-70);
-    cmd.y=Math.max(SEA+4,terrain(cmd.x,cmd.z)+70);
-    cmd.yaw=.7;cmd.pitch=.9;cmd.drag=null;cmd.overUI=false;
+    cmd.y=Math.max(SEA+8,terrain(cmd.x,cmd.z)+24);
+    cmd.yaw=p.yaw;cmd.pitch=clamp(-p.pitch,-.55,1.45);cmd.drag=null;cmd.overUI=false;
     camera.near=1;camera.updateProjectionMatrix();
     if(p.mounted>=0&&state.battle.releaseMount) state.battle.releaseMount(p.mounted);
     p.mounted=-1;p.onBoat=false;p.vx=p.vz=p.vy=0;
@@ -8257,7 +8523,6 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       const len=Math.hypot(mx,mz),c=Math.cos(cmd.yaw),s=Math.sin(cmd.yaw);
       cmd.x+=(mx*c+mz*s)/len*speed*dt;
       cmd.z+=(mz*c-mx*s)/len*speed*dt;
-      cmd.y+=-mz/len*Math.sin(cmd.pitch)*speed*dt;
     }
     if(state.battle.time>=cmd.reserveAt){
       cmd.reserve=commanderReserveCount(state);
@@ -9077,6 +9342,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     c.fillStyle='#666756';
     for(const [x,z,w,d] of HQ_WALLS) footprint(HQ.x+x,HQ.z+z,w,d);
     c.fillStyle='#8f917c';
+    footprint(302,-94,22,18);
     footprint(HQ.x,HQ.z-33,11,8);
     for(const [x,z,w,d,,kind] of INLAND_BUILDINGS) {
       c.fillStyle=kind==='barracks'?'#a37152':kind==='medical'?'#d3c09d':'#777d70';
@@ -9084,11 +9350,25 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     }
     c.fillStyle='#6b5b48';
     for(const [x,z,w,d] of RUIN_WALLS) footprint(x,z,w,d);
+    c.fillStyle='#c08a62';
+    for(const p of SQUAD_POSTS) footprint(p.x,p.z,7,5);
   }
   function drawOutpostLabels(c,mx,mz,size) {
     for(const {name,x,z,d} of WEST_OUTPOSTS) {
       tacticalLabel(c,name,mx(x),mz(z-d/2)-8,'#ffd6ac',size,'center');
     }
+    tacticalLabel(c,'东岭红堡',mx(302),mz(-112),'#ffd6ac',size,'center');
+  }
+  function drawSupplyMapMarker(c,state,mx,mz,view) {
+    const supply=state.battle.westSupply,owner=supply.owner;
+    const sx=mx(supply.x),sz=mz(supply.z),r=view.zoom>=3?5:4;
+    c.beginPath();c.arc(sx,sz,r,0,Math.PI*2);
+    c.fillStyle=owner===0?'#9fd0c2':'#e2a58e';c.fill();
+    c.strokeStyle='#1d2b22';c.lineWidth=1.4;c.stroke();
+    c.fillStyle=owner===0?'#bfe4c4':'#ffc3ae';
+    c.fillRect(sx-r,sz+r+3,Math.max(1,r*2*(.35+.65*Math.max(0,supply.progress))),2);
+    tacticalLabel(c,'D 西北补给站 · '+(owner===0?'已占领':'敌军'),sx,sz-r-10,
+      owner===0?'#bfe4c4':'#ffc3ae',view.zoom>=3?11:10,'center');
   }
   function makeDeploymentMap(width,height) {
     const canvas=document.createElement('canvas');
@@ -9547,6 +9827,20 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       c.setLineDash([]);
       drawTrenches(c,mx,mz,view.zoom>=3);
       drawOutpostLabels(c,mx,mz,view.zoom>=3?13:11);
+      /* 南侧三路海上进攻轴线 */
+      c.setLineDash([6,5]);
+      for(const site of BEACH_SPAWNS.slice(0,3)) {
+        c.beginPath();c.moveTo(mx(site.x),mz(site.z));c.lineTo(mx(HQ.x),mz(HQ.z));
+        c.strokeStyle='#f0c07a9c';c.lineWidth=1.6;c.stroke();
+        const ax=mx(HQ.x),az=mz(HQ.z),bx=mx(site.x),bz=mz(site.z);
+        const ang=Math.atan2(az-bz,ax-bx),head=7;
+        c.beginPath();c.moveTo(ax,az);
+        c.lineTo(ax-Math.cos(ang-.42)*head,az-Math.sin(ang-.42)*head);
+        c.lineTo(ax-Math.cos(ang+.42)*head,az-Math.sin(ang+.42)*head);
+        c.closePath();c.fillStyle='#f0c07a';c.fill();
+      }
+      c.setLineDash([]);
+      tacticalLabel(c,'南岸三路突击',mx(0),mz(330),'#f5d7a2',11,'center');
       tacticalLabel(c,'南岸滩头',mx(0),mz(390),'#f0dfad',12,'center');
       tacticalLabel(c,'外海',mx(0),mz(435),'#b8d4ce',13,'center');
     }
@@ -9930,6 +10224,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     const fog=buildFogLayer(state,projection,width,height,pixelW,pixelH,slot,view);
     c.setTransform(1,0,0,1,0,0);c.drawImage(fog.canvas,0,0);
     c.setTransform(pixelW/width,0,0,pixelH/height,0,0);
+    if(wide) drawSupplyMapMarker(c,state,mx,mz,view);
     const {battle,player:p}=state,inbound=battle.naval.shells[0];
     if(wide) {
       for(let i=0;i<state.world.boats.length;i++) {
@@ -10086,7 +10381,9 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     refs.cross.classList.toggle('confirmed',t<state.confirmUntil);
     refs.killConfirm.hidden=!live||t>=state.killNoticeUntil;
     refs.cross.classList.toggle('aim',!!(live&&state.ads));
-    const gun=live?PLAYER_WEAPONS[equipped(p)]:null;
+    const gunId=live?equipped(p):null;
+    const gun=gunId?PLAYER_WEAPONS[gunId]:null;
+    if(gunId&&refs.cross.dataset.gun!==gunId) applyReticle(refs.cross,gunId);
     const usingIronSights=live&&!p.grenadeSelected&&!gun.scope&&state.scope>.48;
     const scoped=!!(gun?.scope&&state.scope>.73);
     refs.scope.classList.toggle('on',scoped);
@@ -10102,6 +10399,17 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       if(show) {
         marker.style.transform='translate('+((pointVector.x*.5+.5)*window.innerWidth)+'px,'+((.5-pointVector.y*.5)*window.innerHeight)+'px)';
         marker.style.color=point.owner<0?'#fff1c6':COLOR[point.owner];
+      }
+    }
+    if(refs.supplyMarker) {
+      const supply=battle.westSupply;
+      pointVector.set(supply.x,terrain(supply.x,supply.z)+5.2,supply.z).project(camera);
+      const show=pointVector.z>0&&pointVector.z<.99996&&Math.abs(pointVector.x)<.92&&Math.abs(pointVector.y)<.88;
+      refs.supplyMarker.hidden=!show;
+      if(show) {
+        refs.supplyMarker.style.transform='translate('+((pointVector.x*.5+.5)*window.innerWidth)+'px,'+((.5-pointVector.y*.5)*window.innerHeight)+'px)';
+        refs.supplyMarker.style.color=supply.owner===0?'#bfe4c4':'#ffb2a0';
+        refs.supplyMarker.textContent=supply.owner===0?'D  西北补给站 · 已占领':'D  西北补给站 · 敌军';
       }
     }
     paintSpeech(state);
@@ -10467,6 +10775,14 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
               s.noticeUntil=s.battle.time+2.5;
             }
           },
+          supply:(team)=>{
+            if(s.world.westSupplyFlag) s.world.westSupplyFlag.material=s.world.resources.team[team];
+            const mine=s.player&&team===s.player.team;
+            s.notice=team===0?'西北补给站已攻占 · 该站停止出兵':'西北补给站失守 · 敌军恢复出兵';
+            s.noticeUntil=s.battle.time+4;
+            playAt(s,'horn_capture',WEST_SUPPLY.x,terrain(WEST_SUPPLY.x,WEST_SUPPLY.z)+3,WEST_SUPPLY.z,mine?.55:.4,260);
+            if(mine&&s.command) s.command.points=Math.min(12,s.command.points+3);
+          },
           mountCaptured:(mount,team)=>{
             const p=s.player;
             if(!p||dist2(p.x,p.z,mount.x,mount.z)>85**2) return;
@@ -10799,7 +11115,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
   function init() {
     if(hud) return;
     hud=document.createElement('div');hud.id='normandyHud';hud.hidden=true;
-    hud.innerHTML='<div class="n-scope" aria-hidden="true"><i></i></div><div class="n-score"><div><span>守军 · 人</span> <b>0</b><i></i></div><time>'+healthTime(DURATION)+'</time><div><span>指挥官 · HP</span> <b>0</b><i></i></div></div><div class="n-phase"><strong></strong><div class="n-points"></div><div class="n-objective" hidden><span></span><i><b></b></i></div><div class="n-supply" hidden><span></span></div></div><div class="n-markers"></div><div class="n-killfeed" aria-live="polite"></div><div class="n-support"><span class="n-support-text"></span></div><div class="n-cross" aria-hidden="true"><i></i><i></i></div><div class="n-kill-confirm" role="status" hidden></div><div class="n-damage"></div><div class="n-map-shade" aria-hidden="true"></div><section class="n-map" aria-label="海岛要塞战术地图" title="点击打开战术地图"><div class="n-map-head"><strong>海岛要塞</strong><div class="n-map-tools" role="group" aria-label="地图缩放"><span class="n-map-coordinate"></span><button type="button" class="n-map-zoom-out" aria-label="缩小地图">−</button><button type="button" class="n-map-zoom-in" aria-label="放大地图">+</button><button type="button" class="n-map-reset">全图</button></div><span class="n-map-close-key"><kbd>M</kbd> 关闭</span></div><canvas aria-label="战术地图，滚轮缩放，拖动空地平移，拖动己方小队下令"></canvas><div class="n-fire-support" hidden><span role="status"></span><button type="button" disabled>确认舰炮支援</button></div><div class="n-command" hidden><header><strong>己方指挥部</strong><span class="n-command-focus"></span></header><div class="n-command-lines"><span></span><span></span><span></span></div><div class="n-command-options"><button type="button" data-command="advance">推进</button><button type="button" data-command="hold">固守</button><button type="button" data-command="withdraw">撤回</button><button type="button" data-command="naval">舰炮落点</button><button type="button" data-command="clear">撤销指令</button></div><div class="n-command-status" role="status"></div></div><span class="n-map-hint">M 地图 · 点击展开</span><ul class="n-map-legend"><li><i class="you" style="--map-key:#fff7de"></i>你的位置</li><li><i class="assault" style="--map-key:#bde6a8"></i>登陆方</li><li><i class="defense" style="--map-key:#ffad88"></i>守备方</li><li><i class="assault" style="--map-key:#ffe2a2"></i>大点为队长</li><li><i class="gun" style="--map-key:#eee2bf"></i>机枪位</li><li><i class="trench" style="--map-key:#e6bc8b"></i>战壕</li></ul></section><section class="n-personal"><strong></strong><span><b>115</b> HP</span><div><i></i></div></section><section class="n-weapons"><div></div><b></b><small class="n-reload"></small><small class="n-grenade"></small></section><section class="n-death" hidden><strong role="status"></strong><span></span><time></time></section><div class="n-prompt" role="status"></div>';
+    hud.innerHTML='<div class="n-scope" aria-hidden="true"><i></i></div><div class="n-score"><div><span>守军 · 人</span> <b>0</b><i></i></div><time>'+healthTime(DURATION)+'</time><div><span>指挥官 · HP</span> <b>0</b><i></i></div></div><div class="n-phase"><strong></strong><div class="n-points"></div><div class="n-objective" hidden><span></span><i><b></b></i></div><div class="n-supply" hidden><span></span></div></div><div class="n-markers"></div><div class="n-killfeed" aria-live="polite"></div><div class="n-support"><span class="n-support-text"></span></div><div class="n-cross" aria-hidden="true"><i></i><i></i><b></b></div><div class="n-kill-confirm" role="status" hidden></div><div class="n-damage"></div><div class="n-map-shade" aria-hidden="true"></div><section class="n-map" aria-label="海岛要塞战术地图" title="点击打开战术地图"><div class="n-map-head"><strong>海岛要塞</strong><div class="n-map-tools" role="group" aria-label="地图缩放"><span class="n-map-coordinate"></span><button type="button" class="n-map-zoom-out" aria-label="缩小地图">−</button><button type="button" class="n-map-zoom-in" aria-label="放大地图">+</button><button type="button" class="n-map-reset">全图</button></div><span class="n-map-close-key"><kbd>M</kbd> 关闭</span></div><canvas aria-label="战术地图，滚轮缩放，拖动空地平移，拖动己方小队下令"></canvas><div class="n-fire-support" hidden><span role="status"></span><button type="button" disabled>确认舰炮支援</button></div><div class="n-command" hidden><header><strong>己方指挥部</strong><span class="n-command-focus"></span></header><div class="n-command-lines"><span></span><span></span><span></span></div><div class="n-command-options"><button type="button" data-command="advance">推进</button><button type="button" data-command="hold">固守</button><button type="button" data-command="withdraw">撤回</button><button type="button" data-command="naval">舰炮落点</button><button type="button" data-command="clear">撤销指令</button></div><div class="n-command-status" role="status"></div></div><span class="n-map-hint">M 地图 · 点击展开</span><ul class="n-map-legend"><li><i class="you" style="--map-key:#fff7de"></i>你的位置</li><li><i class="assault" style="--map-key:#bde6a8"></i>登陆方</li><li><i class="defense" style="--map-key:#ffad88"></i>守备方</li><li><i class="assault" style="--map-key:#ffe2a2"></i>大点为队长</li><li><i class="gun" style="--map-key:#eee2bf"></i>机枪位</li><li><i class="trench" style="--map-key:#e6bc8b"></i>战壕</li></ul></section><section class="n-personal"><strong></strong><span><b>115</b> HP</span><div><i></i></div></section><section class="n-weapons"><div></div><b></b><small class="n-reload"></small><small class="n-grenade"></small></section><section class="n-death" hidden><strong role="status"></strong><span></span><time></time></section><div class="n-prompt" role="status"></div>';
     const bubble=document.createElement('div');
     bubble.className='n-speech';bubble.hidden=true;
     bubble.innerHTML='<strong>总指挥官</strong><span></span>';
@@ -10903,7 +11219,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       introCaption:introOverlay.querySelector('.n-intro-caption'),
       introSide:introOverlay.querySelector('.n-intro-caption span'),introShot:introOverlay.querySelector('strong'),
       introShade:introOverlay.querySelector('.n-intro-matte'),introProgress:introOverlay.querySelector('.n-intro-progress'),
-      markers:[],points:[]
+      markers:[],points:[],supplyMarker:null
     };
     refs.fullscreenButton.addEventListener('click',toggleFullscreen);
     refs.mapPanel.addEventListener('click',()=>{
@@ -10918,6 +11234,10 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       const status=document.createElement('small');status.textContent='中立';
       const bar=document.createElement('i');root.append(label,status,bar);q('.n-points').append(root);
       refs.points.push({root,bar,status});
+    }
+    {
+      const marker=document.createElement('span');marker.textContent='D  西北补给站';marker.hidden=true;
+      q('.n-markers').append(marker);refs.supplyMarker=marker;
     }
     for(const button of refs.commandButtons) button.addEventListener('click',()=>{
       if(!mapOpen||!current?.player) return;
@@ -11276,6 +11596,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
           order:squad.order&&{kind:squad.order.kind,x:squad.order.x,z:squad.order.z},
         }))),
         bunkers:BUNKERS.map(b=>({hp:Math.round(b.hp),dead:!!b.dead})),
+        westSupply:{owner:s.battle.westSupply.owner,progress:+s.battle.westSupply.progress.toFixed(2)},
         hqHold:+s.battle.hqHold.toFixed(1),losses:s.battle.losses.slice(),
         mounts:s.battle.mounts.map(m=>({i:m.index,owner:m.owner,gunner:!!m.gunner,disabled:!!m.disabled,player:!!m.player,
           captures:m.captures,kills:m.deaths.slice(),repaired:!!m.repaired,repairing:!!m.repairBy})),
