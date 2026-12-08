@@ -2212,9 +2212,8 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     {name:'西滩哨站',x:-338,z:-62,w:36,d:24,buildings:[
       [-8,-5,11,7,3.8,'signals'],[8,-4,10,7,3.1,'barracks'],
     ],crates:[[-11,4],[11,4]]},
-    {name:'西北补给站',x:-300,z:-200,w:70,d:50,buildings:[
-      [-16,-7,24,13,5.4,'garage'],[14,-7,18,12,4.6,'stores'],
-      [-22,13,13,8,3.7,'barracks'],[20,13,11,7,3.4,'signals'],
+    {name:'西北补给站',x:-300,z:-200,w:92,d:66,buildings:[
+      [-24,-16,28,14,5.4,'garage'],[18,-16,22,13,4.8,'stores'],
     ],crates:[]},
     {name:'西北驻地',x:-240,z:-190,w:46,d:30,buildings:[
       [-12,-6,14,8,3.8,'barracks'],[10,-6,13,8,3.5,'medical'],[14,6,9,6,3.1,'stores'],
@@ -2235,9 +2234,9 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     [-13,-232,11,8,3.8,'barracks'],[13,-232,10,7,3.5,'barracks'],[0,-244,8,6,3.2,'barracks'],
   ];
   const INLAND_BUILDINGS=HQ_BUILDINGS.concat(WEST_OUTPOSTS.flatMap(site=>site.buildings),NORTH_CAMP_BUILDINGS);
-  const WEST_SUPPLY={x:WEST_OUTPOSTS[1].x,z:WEST_OUTPOSTS[1].z,label:'西北补给站',radius:40};
+  const WEST_SUPPLY={x:WEST_OUTPOSTS[1].x,z:WEST_OUTPOSTS[1].z,label:'西北补给站',radius:48};
   const TREE_CLEARINGS=[
-    {x:WEST_SUPPLY.x,z:WEST_SUPPLY.z,rx:72,rz:56},
+    {x:WEST_SUPPLY.x,z:WEST_SUPPLY.z,rx:94,rz:74},
     {x:302,z:-94,rx:58,rz:42},
     {x:0,z:222,rx:40,rz:28},
     {x:NORTH_CAMP.x,z:NORTH_CAMP.z,rx:42,rz:32},
@@ -6276,45 +6275,45 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       }
     };
     const tower=(lx,lz)=>{
-      box(lx,-.35,lz,4.6,1.6,4.6,resources.concrete);
+      box(lx,-.45,lz,4.6,1.4,4.6,resources.concrete);
       for(const sx of [-1,1]) for(const sz of [-1,1])
-        box(lx+sx*1.75,2.55,lz+sz*1.75,.19,4.2,.19,resources.timber);
-      box(lx,4.68,lz,4.0,.24,4.0,resources.deck);
+        box(lx+sx*1.75,3.45,lz+sz*1.75,.19,6.2,.19,resources.timber);
+      box(lx,6.62,lz,4.0,.24,4.0,resources.deck);
       for(const sx of [-1,1]) {
-        box(lx+sx*1.9,5.2,lz,.16,.85,4.0,resources.timber);
-        box(lx,5.2,lz+sx*1.9,4.0,.85,.16,resources.timber);
+        box(lx+sx*1.9,7.18,lz,.16,.9,4.0,resources.timber);
+        box(lx,7.18,lz+sx*1.9,4.0,.9,.16,resources.timber);
       }
-      box(lx,5.78,lz,4.6,.2,4.6,resources.tile);
-      cyl(lx,6.55,lz,.07,1.35,resources.metal);
-      box(lx+.75,6.25,lz,.28,.34,.28,resources.glass);
+      box(lx,7.82,lz,4.6,.2,4.6,resources.tile);
+      cyl(lx,8.85,lz,.07,1.55,resources.metal);
+      box(lx+.75,8.5,lz,.28,.34,.28,resources.glass);
     };
-    tower(-31.5,20);tower(30,20);
-    truck(-9,5,.12);truck(4,10,-.28);
-    /* 油料区：混凝土围堰、两只储油罐、管线 */
-    box(28,-.15,4,6.2,.8,9.8,resources.concrete);
-    for(const tz of [1.5,6.5]) {
-      cyl(28,.78,tz,2.15,1.3,resources.metal);
-      cyl(28,1.48,tz,2.15,.22,resources.dark);
-      box(28,1.62,tz,1.1,.16,1.1,resources.metal);
+    tower(-40,25);tower(40,25);
+    /* 西侧车场：两辆卡车停在仓库西侧的硬化场地上 */
+    truck(-36,2,.08);truck(-36,9,-.04);
+    /* 东侧油料区：混凝土围堰、两只储油罐、管线 */
+    box(34,-.15,3.5,6.6,.8,10.8,resources.concrete);
+    for(const tz of [1,6]) {
+      cyl(34,.78,tz,2.15,1.3,resources.metal);
+      cyl(34,1.48,tz,2.15,.22,resources.dark);
+      box(34,1.62,tz,1.1,.16,1.1,resources.metal);
     }
-    box(24.5,.48,4,.18,.14,1.4,resources.metal);
-    /* 仓库前整齐堆放的弹药箱与木箱 */
+    box(30.5,.48,3.5,.18,.14,1.4,resources.metal);
+    /* 车库南侧整齐堆放的弹药箱 */
     for(let i=0;i<5;i++) {
-      box(8+i*.96,.38,2.4,.88,.62,.74,resources.timber);
-      box(8+i*.96,.92,2.4,.88,.42,.74,resources.timber);
+      box(-34+i*.96,.38,-6.4,.88,.62,.74,resources.timber);
+      box(-34+i*.96,.92,-6.4,.88,.42,.74,resources.timber);
     }
-    for(let i=0;i<3;i++) box(18.6,.32,2.4+i*.82,.92,.5,.66,resources.metal);
     /* 门岗：灯柱、哨亭、沙袋 */
-    for(const lx of [-13,13]) {
-      cyl(lx,2.25,22.2,.07,4.5,resources.metal);
-      box(lx,4.55,22.2,.42,.26,.42,resources.glass);
-      box(lx,4.75,22.2,.56,.08,.56,resources.metal);
+    for(const lx of [-16,16]) {
+      cyl(lx,2.25,29.8,.07,4.5,resources.metal);
+      box(lx,4.55,29.8,.42,.26,.42,resources.glass);
+      box(lx,4.75,29.8,.56,.08,.56,resources.metal);
     }
-    box(-17,1.5,21,3.8,3,2.6,resources.wall);
-    box(-17,3.15,21,4.2,.3,3.0,resources.tile);
-    box(-17,1.2,22.35,1.05,2.2,.12,resources.dark);
+    box(-24,1.5,27.5,3.8,3,2.6,resources.wall);
+    box(-24,3.15,27.5,4.2,.3,3.0,resources.tile);
+    box(-24,1.2,28.85,1.05,2.2,.12,resources.dark);
     for(const side of [-1,1]) for(let i=0;i<4;i++)
-      box(side*10.5, .28, 20.5, 1.12,.28,.5, resources.sandbag);
+      box(side*13,.28,26.5,1.12,.28,.5,resources.sandbag);
   }
 
   function squadPosts(resources) {
