@@ -2358,6 +2358,8 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     /* 南滩三路接近壕沟 */
     [-52,242,15,1,.08],[52,242,15,-1,.08],[-36,208,14,1,-.08],[36,208,14,-1,-.08],
     [-18,170,12,1,.1],[18,170,12,-1,.1],
+    [-155,244,14,1,.08],[155,244,14,-1,.08],
+    [-300,252,12,1,-.06],[300,252,12,-1,-.06],
   ].map(([x,z,length,side,slope])=>trenchSegment(x,z,1,side,length,1.36,slope,(x<-70||x>90)?Math.PI/2:0));
   for(const trench of EXTRA_TRENCHES){
     const lane=trench.x<-70?0:trench.x>90?2:1;
@@ -2562,6 +2564,12 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     {x:-390,z:80,name:'西岸滩头哨位'},
     {x:0,z:-214,name:'北岭驻军'},
     {x:-18,z:-244,name:'北岭警戒班'},
+    {x:-155,z:205,name:'南滩西侧阻击组'},
+    {x:155,z:205,name:'南滩东侧阻击组'},
+    {x:-300,z:235,name:'西南滩二线守备队'},
+    {x:300,z:235,name:'东南滩二线守备队'},
+    {x:-125,z:282,name:'南滩后方警戒班'},
+    {x:125,z:282,name:'南滩后方警戒班'},
   ];
   BUNKER_SPAWNS.forEach(site=>{
     const bunker=BUNKERS[site.bunker];
@@ -2588,6 +2596,12 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     { x:380,z:0,team:1,nest:true },
     { x:-235,z:245,team:1,nest:true },
     { x:235,z:245,team:1,nest:true },
+    /* 南滩新增交叉火力点 */
+    { x:-170,z:232,team:1,nest:true },
+    { x:170,z:232,team:1,nest:true },
+    { x:-305,z:268,team:1,nest:true },
+    { x:305,z:268,team:1,nest:true },
+    { x:0,z:300,team:1,nest:true },
     /* 东岭红堡：环山四座重机枪巢，交叉封锁东岸与南侧通道 */
     { x:262,z:-66,team:1,nest:true },{ x:342,z:-66,team:1,nest:true },
     { x:262,z:-118,team:1,nest:true },{ x:342,z:-118,team:1,nest:true },
@@ -3519,7 +3533,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
             grenades:1,nextGrenade:0,throwStart:0,throwUntil:0,throwTarget:null };
           bot.rounds=WEAPON[bot.weapon].mag;
           if(team===0) {
-            const staticBeach=lane===0?BEACH_SPAWNS[4]:lane===2?BEACH_SPAWNS[3]:
+            const staticBeach=waveIdx===0?null:lane===0?BEACH_SPAWNS[4]:lane===2?BEACH_SPAWNS[3]:
               (squad.rank%2===0?BEACH_SPAWNS[5]:null);
             bot.assaultBeach=staticBeach;
             bot.landingBoat=staticBeach?-1:BOAT_LANES[lane][squad.rank%2];
