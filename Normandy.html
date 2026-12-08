@@ -5531,18 +5531,28 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     if (HEADLAND) return smooth(-352,-286,x)*(1-smooth(320,366,x))*smooth(-360,-300,z)*(1-smooth(-36,-10,z));
     return smooth(-168,-106,x)*(1-smooth(264,326,x))*smooth(-302,-244,z)*(1-smooth(-55,-22,z));
   }
-  function shapeGround(land) {
+  function shapeGround(land, gridStride=0, skipGrade=false) {
     const p=land.attributes.position, uv=land.attributes.uv, color=new Float32Array(p.count*3);
     const wet=pigment(0x776a55), dry=pigment(0xbca688), cutEarth=pigment(0x70543d);
     const dune=pigment(0x8d8b5c), field=pigment(0x68784f);
     const road=pigment(0xa99169),meadow=pigment(0x80905a),pasture=pigment(0x9c9364),c=new THREE.Color();
     const chalk=pigment(0x9d9483), wheat=pigment(0xbfa978), plough=pigment(0x6d5640), patchGreen=pigment(0x6a7d4c);
     const highRock=pigment(0x716b57), highForest=pigment(0x4d6042);
+    const heights=new Float32Array(p.count), coasts=new Float32Array(p.count);
     for (let i=0;i<p.count;i++) {
-      const x=p.getX(i),z=p.getZ(i),y=terrain(x,z),d=coastOff(x,z);
-      p.setY(i,y);
+      const x=p.getX(i),z=p.getZ(i),y=terrain(x,z);
+      p.setY(i,y);heights[i]=y;coasts[i]=coastOff(x,z);
       uv.setXY(i,(x+W)/22,(z+D)/22);
-      const grade=HEADLAND?Math.max(Math.abs(terrain(x+2.4,z)-y),Math.abs(terrain(x,z+2.4)-y))/2.4:0;
+    }
+    for (let i=0;i<p.count;i++) {
+      const x=p.getX(i),z=p.getZ(i),y=heights[i],d=coasts[i];
+      let grade=0;
+      if(HEADLAND&&!skipGrade) {
+        const nx=(!gridStride||(i+1)%gridStride===0||i+1>=p.count)?y:heights[i+1];
+        const nz=i+gridStride<p.count?heights[i+gridStride]:y;
+        grade=gridStride?Math.max(Math.abs(nx-y),Math.abs(nz-y))/4:
+          Math.max(Math.abs(terrain(x+2.4,z)-y),Math.abs(terrain(x,z+2.4)-y))/2.4;
+      }
       if (HEADLAND) {
         c.copy(wet).lerp(dry,smooth(1,7,d)).lerp(dune,smooth(9,16,d)).lerp(field,smooth(18,58,d));
         const cell=hash2(Math.floor((x+44)/72),Math.floor((z+150)/58));
@@ -5573,7 +5583,6 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       const cut=trenchDepth(x,z);
       const scar=Math.max(Math.abs(cut),Math.max(0,-craterRelief(x,z)));
       if(scar>0) c.lerp(cutEarth,smooth(0,.6,scar)*(.73+.065*sin(y*31+x*.9)));
-      // 陡坡露岩：崖壁不靠高度场硬拉，靠坡度和颜色读出来
       if (HEADLAND) c.lerp(chalk,smooth(.42,.80,grade)*.92);
       if (HEADLAND) c.lerp(highForest,smooth(34,62,y)*.42).lerp(highRock,smooth(62,108,y)*.56);
       c.multiplyScalar(.81+.23*(Math.sin(x*.17+z*.115)+1)*.5+.075*Math.cos(z*.42-x*.34));
@@ -5582,10 +5591,10 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     land.setAttribute('color',new THREE.BufferAttribute(color,3));
   }
   function surface(resources) {
-    const columns=W/2,rows=D/2,tile=4,detail=10;
+    const columns=W/2,rows=D/2,tile=4,detail=6;
     const land=new THREE.PlaneGeometry(W*2,D*2,columns,rows);
     land.rotateX(-Math.PI/2);
-    shapeGround(land);
+    shapeGround(land,columns+1);
     const position=land.attributes.position;
     const height=(x,z)=>position.getY(z*(columns+1)+x);
     const patches=new Set();
@@ -5648,7 +5657,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     patch.setAttribute('position',new THREE.Float32BufferAttribute(coords,3));
     patch.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(coords.length/3*2),2));
     patch.setIndex(faces);
-    shapeGround(patch);
+    shapeGround(patch,0,true);
     const p=patch.attributes.position;
     for(let i=0;i<seamIds.length;i++) {
       const seam=seamY[i];
@@ -10899,9 +10908,9 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     if(current) releaseRun();
     status='loading';
     refs.deployOverlay.hidden=true;deployment=null;
-    showDialog('正在部署','',[]);
+    showDialog('正在部署','正在生成海岛与防御阵地…',[]);
     const epoch=++requestEpoch;
-    requestAnimationFrame(()=>{
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
       if(requestEpoch!==epoch) return;
       try {
         scene=new THREE.Scene();
@@ -10939,8 +10948,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
           window.__normandyStatus=()=>status;
           window.__normandySpawn=()=>spawnPlayer(s,false);
         }
-        s.battle=createBattle(seed,s,{
-          end:finishRun, fire:(bot,target,hit)=>aiFx(s,bot,target,hit),
+        s.battle=createBattle(seed,s,{          end:finishRun, fire:(bot,target,hit)=>aiFx(s,bot,target,hit),
           hurt:(actor,from)=>showHit(s,actor,from),down:(actor,from,weapon)=>onDown(s,actor,from,weapon),
           impact:(actor,from,height)=>bloodImpact(s,actor,from,height),
           blast:(g,hits,damage)=>{
@@ -11072,7 +11080,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
         releaseRun();status='brief';
         showDialog('部署失败','请返回主界面后重试', [['返回主界面','back',leave]]);
       }
-    });
+    }));
   }
   const INTRO_DURATION=14;
   const INTRO_SHOTS=[
