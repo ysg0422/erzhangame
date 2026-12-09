@@ -384,6 +384,8 @@ body.commander-mode .n-death, body.commander-mode .n-support { display: none !im
 .n-fire-support { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px 8px; font-size: 12px; color: #ffe2a2; }
 .n-fire-support button { border: 1px solid #aca477; background: #3a4235; color: #fff1c4; padding: 5px 9px; border-radius: 3px; cursor: pointer; white-space: nowrap; }
 .n-fire-support button:disabled { opacity: .45; cursor: default; }
+.n-fire-support .n-fire-actions { display: flex; gap: 5px; flex: 0 0 auto; }
+.n-fire-support > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wide-map .n-map.targeting canvas:not([data-gesture="pan"]) { cursor: crosshair; }
 .wide-map .n-map-head { display: flex; align-items: center; justify-content: space-between; padding: 9px 2px 10px; }
 .n-map-head strong { font-size: clamp(15px, 2vw, 20px); font-weight: 750; }
@@ -2135,7 +2137,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
   const ZS = window.ZS;
   const {shouldLeaveMount,canClaimMount,nearestTrench,updateSectorOrder,sectorDemand,squadMovement,
     canJoinFieldSquad,updateFieldSquads}=window.NormandySoldierDecisions;
-  const W = 880, D = 560, STEP = 128, SEA = 0;
+  const W = 1000, D = 640, STEP = 128, SEA = 0;
   const TEAM = ['美军登陆方', '德军守备方'];
   const COLOR = ['#a7ddae', '#f2ab87'];
   const PHASE = ['', '环岛争夺', '全面争夺'];
@@ -2389,10 +2391,17 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     [-120,260,20,-1,.10],[-40,266,18,1,-.08],[40,266,18,-1,.08],[120,260,20,1,-.10],
     [-80,306,22,1,.10],[0,314,20,-1,-.06],[80,306,22,1,.08],
   ].map(([x,z,length,side,slope])=>trenchSegment(x,z,1,side,length,1.76,slope,0));
+  /* B 点与正门之间的斜向预备壕，形成折线而不是一排平行沟 */
+  const RESERVE_TRENCHES=[
+    [-225,205,22,1,.06],[-165,196,20,-1,-.05],[-105,212,22,1,.04],[-45,198,20,-1,-.04],
+    [45,204,22,1,.05],[105,196,20,-1,-.06],[165,212,22,1,.04],[225,204,20,-1,-.05],
+  ].map(([x,z,length,side,slope],index)=>trenchSegment(x,z,1,side,length,1.52,slope,
+    index%2?.38:-.38,true));
   for(const trench of GATE_TRENCHES) SECTOR_COVER[1][1].push(trench);
   for(const trench of GATE_CROSS) SECTOR_COVER[1][1].push(trench);
   for(const trench of SOUTH_APPROACH_TRENCHES) SECTOR_COVER[1][1].push(trench);
-  const ISLAND = { cx: 0, cz: 0, rx: 660, rz: 408 };
+  for(const trench of RESERVE_TRENCHES) SECTOR_COVER[1][1].push(trench);
+  const ISLAND = { cx: 0, cz: 0, rx: 760, rz: 470 };
   const ISLAND_RIM = angle => 1 + .18*Math.sin(angle*3+.6) + .10*Math.sin(angle*5-1.1) +
     .06*Math.sin(angle*8+2.2) + .035*Math.sin(angle*13+.4) -
     .20*Math.exp(-(((angle+2.05)/.26)**2)) +
@@ -2411,13 +2420,27 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
   /* 环岛防线：沿海岸内侧连续布置横壕，六个登陆正面留出缺口 */
   const RING_LANDINGS=[Math.PI/2,Math.PI/2+.20,Math.PI/2-.20,0,Math.PI,-Math.PI/2];
   const RING_TRENCHES=[];
-  for(let i=0;i<84;i++) {
-    const angle=-Math.PI+i/84*Math.PI*2;
+  for(let i=0;i<112;i++) {
+    const angle=-Math.PI+i/112*Math.PI*2;
     if(RING_LANDINGS.some(gap=>Math.abs(Math.atan2(Math.sin(angle-gap),Math.cos(angle-gap)))<.052)) continue;
-    const p=islandPoint(angle,34),q=islandPoint(angle+.018,34);
+    const p=islandPoint(angle,34),q=islandPoint(angle+.014,34);
     const tx=q.x-p.x,tz=q.z-p.z,vertical=Math.abs(tz)>=Math.abs(tx);
     const slope=vertical?tx/Math.max(.001,Math.abs(tz)):tz/Math.max(.001,Math.abs(tx));
-    const trench=trenchSegment(p.x,p.z,1,-1,32,1.68,Math.max(-1.05,Math.min(1.05,slope)),
+    const trench=trenchSegment(p.x,p.z,1,-1,38,1.68,Math.max(-1.05,Math.min(1.05,slope)),
+      vertical?Math.PI/2:0,true);
+    trench.ring=true;
+    RING_TRENCHES.push(trench);
+  }
+  /* 环岛横向交通壕：把海岸第一道壕和纵深机枪巢连接成网 */
+  for(let i=0;i<24;i++) {
+    const angle=-Math.PI+(i+.5)/24*Math.PI*2;
+    if(RING_LANDINGS.some(gap=>Math.abs(Math.atan2(Math.sin(angle-gap),Math.cos(angle-gap)))<.075)) continue;
+    const inner=islandPoint(angle,44),outer=islandPoint(angle,70);
+    const dx=outer.x-inner.x,dz=outer.z-inner.z,vertical=Math.abs(dz)>=Math.abs(dx);
+    const slope=vertical?dx/Math.max(.001,Math.abs(dz)):dz/Math.max(.001,Math.abs(dx));
+    const p=islandPoint(angle,57);
+    if(WEST_OUTPOSTS.some(site=>outpostEdge(site,p.x,p.z)<9)) continue;
+    const trench=trenchSegment(p.x,p.z,1,-1,20,1.5,Math.max(-1.05,Math.min(1.05,slope)),
       vertical?Math.PI/2:0,true);
     trench.ring=true;
     RING_TRENCHES.push(trench);
@@ -2541,9 +2564,9 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     { x: -92, z: 58, w: 6.8, h: 4.4 }, { x: 92, z: 58, w: 6.8, h: 4.4 },
     { x: -156, z: 104, w: 6.2, h: 4.0 }, { x: 156, z: 104, w: 6.2, h: 4.0 },
   ];
-  /* 环岛混凝土支撑点：每 30° 一座，和环岛战壕交错布置 */
-  for(let i=0;i<12;i++) {
-    const angle=-Math.PI+(i+.5)/12*Math.PI*2;
+  /* 环岛混凝土支撑点：每 22.5° 一座，和环岛战壕交错布置 */
+  for(let i=0;i<16;i++) {
+    const angle=-Math.PI+(i+.5)/16*Math.PI*2;
     const p=islandPoint(angle,48);
     BUNKERS.push({ x:p.x,z:p.z,w:8.2,h:5.3,ring:true });
   }
@@ -2560,8 +2583,9 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
   const BOAT_ARRIVALS=[14.55,13.25,13.55,13.4,14.7,14.85];
   const LANDING_DOCK_TIME=Math.max(...BOAT_ARRIVALS)+2.12;
   const WAVE_LIMITS=[72,132,192,240];
-  const NAVAL_SHIP = { x:-450,z:435,deck:5.2,gunY:7.9,barrel:6.8,guns:[-34,33] };
-  const NAVAL_ROUNDS = 12, NAVAL_COOLDOWN = 58, NAVAL_RADIUS = 10.5;
+  const NAVAL_SHIP = { x:-520,z:515,deck:5.2,gunY:7.9,barrel:6.8,guns:[-34,33] };
+  const NAVAL_ROUNDS = 18, NAVAL_COOLDOWN = 44, NAVAL_RADIUS = 12;
+  const SMOKE_SUPPORT_COOLDOWN = 36, SMOKE_SUPPORT_RADIUS = 9, SMOKE_SUPPORT_TIME = 24;
   const MORTAR_BATTERY={x:120,z:-30,barrel:1.75,guns:[-2.6,2.6]};
   const MORTAR_ROUNDS=6, MORTAR_RADIUS=8.5;
   const AI_SUPPORT=[
@@ -2606,10 +2630,10 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     { x:-45,z:136,team:1,nest:true }, { x:45,z:136,team:1,nest:true },
     { x:0,z:178,team:1,nest:true }
   );
-  /* 环岛二线机枪巢：每 30° 一挺，封住战壕之间的缺口 */
-  for(let i=0;i<12;i++) {
-    const angle=-Math.PI+(i+.5)/12*Math.PI*2;
-    const p=islandPoint(angle,72);
+  /* 环岛二线机枪巢：每 22.5° 一挺，封住战壕之间的缺口 */
+  for(let i=0;i<16;i++) {
+    const angle=-Math.PI+(i+.5)/16*Math.PI*2;
+    const p=islandPoint(angle,76);
     MOUNTS.push({ x:p.x,z:p.z,team:1,nest:true,ring:true });
   }
   for(let i=0;i<6;i++) MOUNTS.push({x:704,z:448,team:i<3?0:1,portable:true,deployed:false,floor:0,pivotY:1.05,padBottom:0});
@@ -2639,10 +2663,10 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     {x:120,z:105,name:'南门东侧阻击组'},
     {x:0,z:155,name:'南门正面阻击组'},
   ];
-  /* 环岛纵深小队驻地：每 45° 一个，填补滩头与第二道壕之间的空档 */
-  for(let i=0;i<8;i++) {
-    const angle=-Math.PI+(i+.5)/8*Math.PI*2;
-    const p=islandPoint(angle,102);
+  /* 环岛纵深小队驻地：每 30° 一个，填补滩头与第二道壕之间的空档 */
+  for(let i=0;i<12;i++) {
+    const angle=-Math.PI+(i+.5)/12*Math.PI*2;
+    const p=islandPoint(angle,108);
     SQUAD_POSTS.push({x:p.x,z:p.z,name:'环岛纵深守备队'});
   }
   BUNKER_SPAWNS.forEach(site=>{
@@ -2709,6 +2733,15 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     [-140,30,10,1.41],[135,-63,10,1.53],[-110,49,11,0],[87,50,10,0],[-110,-70,10,0],[87,-71,10,0],
     [-69,51,8,.07],[64,37,8,-.14],[-40,19,8,.38],[46,10,8,.21],[-87,-20,8,2.1],[90,-48,8,1.4],
   ];
+  /* 南滩与村庄之间的独立矮掩体，给步兵提供可绕行的躲避点 */
+  const FIELD_COVERS = [
+    [-240,285,7,1.5,1.2],[-205,305,6,1.4,1.15],[-100,285,8,1.5,1.25],[-60,310,7,1.5,1.2],
+    [-20,335,9,1.6,1.25],[30,315,7,1.5,1.2],[85,340,8,1.5,1.25],[115,290,6,1.4,1.15],
+    [210,305,8,1.5,1.25],[250,285,7,1.4,1.2],[295,320,8,1.5,1.25],[-295,315,8,1.5,1.25],
+    [-330,275,7,1.4,1.2],[330,275,7,1.4,1.2],[-120,215,7,1.4,1.15],[120,215,7,1.4,1.15],
+    [-35,250,8,1.5,1.2],[35,255,7,1.4,1.15],[-180,205,6,1.3,1.1],[180,205,6,1.3,1.1],
+  ];
+  const ACTIVE_COVERS = [];
   const HOUSES = [
     [-107,-155,11,7], [-90,-178,8,7], [-72,-159,8,6], [-124,-193,10,8],
     [-55,-182,8,6], [-122,-217,9,7], [-76,-223,10,7], [-49,-211,7,7],
@@ -2781,8 +2814,8 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     /* 扩大后的南岸侧翼林地 */
     {x:-238,z:326,rx:88,rz:56},{x:238,z:326,rx:92,rz:58},
   ];
-  const WRECKS = [[-240,385,'tank'],[180,390,'halftrack'],[-100,400,'boat'],[320,355,'boat'],[80,410,'boat'],
-    [-350,365,'boat'],[260,375,'boat']];
+  const WRECKS = [[-240,440,'tank'],[180,445,'halftrack'],[-100,455,'boat'],[320,410,'boat'],[80,465,'boat'],
+    [-350,420,'boat'],[260,430,'boat']];
   function hedgeSegments(x,z,len) {
     const n=Math.max(1,Math.round(len/26)),seg=len/n,out=[];
     for(let i=0;i<n;i++) out.push([x-len/2+seg*(i+.5),seg-5.5]);
@@ -2859,10 +2892,10 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     if (off < 0) return Math.max(-7.4, off*.159);
     // 宽滩 + 低矮海堤 + 长缓坡：滩头不再是一堵 26 m 的直崖。
     const lane = Math.max(gully(x), beachLane(x,z));
-    const beach = 22 + 6*lane;
-    const bankWidth = 48 + 26*lane;
-    const climbWidth = 90 + 50*lane;
-    const bankHeight = 8 + 2*lane;
+    const beach = 26 + 8*lane;
+    const bankWidth = 64 + 30*lane;
+    const climbWidth = 110 + 55*lane;
+    const bankHeight = 6 + 1.6*lane;
     const bankRise = smooth(beach, beach + bankWidth, off);
     const inlandRise = smooth(beach + bankWidth*.48, beach + bankWidth + climbWidth, off);
     const plateau = 16 + 1.8*Math.sin(x*.019) + 1.1*Math.cos(x*.041) + .8*Math.sin(z*.017);
@@ -2878,7 +2911,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     const folds = smooth(beach*.5, 40, off)*(1 - smooth(130, 250, off))*
       (.28*Math.sin(x*.091 + z*.035 + Math.sin(z*.058)) + .18*Math.cos(x*.103-z*.126));
     const knoll = 4*Math.exp(-(((x-180)**2)/14000 + ((z+180)**2)/11000));
-    const rim = 2.5*smooth(408, 560, Math.hypot(x-ISLAND.cx,z-ISLAND.cz));
+    const rim = 2.5*smooth(470, 640, Math.hypot(x-ISLAND.cx,z-ISLAND.cz));
     return .021*Math.min(off, beach) +
       bankRise*(bankHeight + rolling*.24) +
       inlandRise*(plateau - bankHeight + rolling*(.55 + .35*lane) + knoll + rim + mountain + ridgeNoise) +
@@ -3078,6 +3111,11 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
   CHAPELS.forEach(([x,z]) => { obstacle(x,z,12,7,5.8);obstacle(x+5.2,z-1.4,5,5,10.2); });
   WINDMILLS.forEach(([x,z]) => obstacle(x,z,6.6,6.6,10.5));
   FARM_WALLS.forEach(([x,z,w,d,h]) => cover(x,z,w,d,h));
+  for(const [x,z,w,d,h] of FIELD_COVERS) {
+    if(blocked(x,z,1.1)||Math.abs(trenchDepth(x,z))>.2) continue;
+    cover(x,z,w,d,h);
+    ACTIVE_COVERS.push([x,z,w,d,h]);
+  }
   for(const [x,z,w,d,h] of INLAND_BUILDINGS.concat(OUTPOST_WALLS,OUTPOST_CRATES)) obstacle(x,z,w,d,h);
   for(const [x,z,w,d,h] of RUIN_WALLS) obstacle(x,z,w,d,h);
   const hedgeRandom=generator(73182);
@@ -3163,9 +3201,10 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     ? [['steel',-2,20,8],['steel',6,10,0],['ramp',10,17,7],['steel',13,12,4],['wire',17,13,4],['concrete',20,18,11]]
     : [['steel',-2,20,8],['steel',8,10,0],['ramp',19,17,7],['steel',27,12,4],['wire',44,13,4],['concrete',60,18,11]];
   for(const [kind,off,spacing,shift] of BEACH_ROWS) {
-    for(let i=0;i<Math.floor(550/spacing);i++) {
+    const count=Math.floor(ISLAND.rx*1.24/spacing);
+    for(let i=0;i<count;i++) {
       if(kind==='wire'&&i%5>=3||kind==='concrete'&&i%4===2) continue;
-      const x=-270+i*spacing+shift+(fieldRandom()-.5)*3.1,z=shore(x)-off+(fieldRandom()-.5)*5;
+      const x=-ISLAND.rx*.62+i*spacing+shift+(fieldRandom()-.5)*3.1,z=shore(x)-off+(fieldRandom()-.5)*5;
       const size=kind==='wire'?4.6:1.2;
       if(BOATS.some(([bx])=>Math.abs(x-bx)<(off<30?5:9)+size)||
          MOUNTS.some(m=>dist2(x,z,m.x,m.z)<(5+size)**2)||blocked(x,z,size)||Math.abs(trenchDepth(x,z))>.16) continue;
@@ -3515,7 +3554,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     const supportProfile=AI_SUPPORT[aiSupportTeam];
     const supportRandom=generator((seed^0x51c4bf27)>>>0);
     let nextSupportDecision=supportProfile.first;
-    const battle = { bots, points, score, losses, commanders, fieldSquads, grenades, damage,changedGround,craters, smokes:[], naval:supportState(), mortar:supportState(), supply:[1,1], nextSmoke:[0,0,0], tickets:[...TICKETS], time: 0, phase: 1, finalPush:false,
+    const battle = { bots, points, score, losses, commanders, fieldSquads, grenades, damage,changedGround,craters, smokes:[], naval:supportState(), mortar:supportState(), smokeScreen:{next:0}, supply:[1,1], nextSmoke:[0,0,0], tickets:[...TICKETS], time: 0, phase: 1, finalPush:false,
       hqMode:true, commander:null, commanderDead:false, hqHold:0, deadline:DURATION,
       westSupply:{...WEST_SUPPLY,owner:1,progress:-.98,counts:[0,0],capturedAt:0},
       outpostAt:18,outpostIndex:1,supplyAt:12,
@@ -4250,6 +4289,20 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     const manualNaval={rounds:NAVAL_ROUNDS,cooldown:NAVAL_COOLDOWN,spread:19};
     battle.requestNaval=function(actor,x,z) {
       return !!(actor&&actor===observer&&actor.team===0&&actor.health>0&&queueSupport('naval',actor,x,z,manualNaval,random));
+    };
+    battle.requestSmokeScreen=function(actor,x,z) {
+      if(!(actor&&actor===observer&&actor.team===0&&actor.health>0)||!isNavalTarget(x,z)) return false;
+      if(battle.time+1e-7<battle.smokeScreen.next) return false;
+      battle.smokeScreen.next=battle.time+SMOKE_SUPPORT_COOLDOWN;
+      for(let i=0;i<3;i++) {
+        const angle=i/3*Math.PI*2+random()*.4,radius=i===0?0:3.5+random()*3.5;
+        const cloud={x:x+cos(angle)*radius,y:baseTerrain(x,z)+1.1,z:z+sin(angle)*radius,
+          r:SMOKE_SUPPORT_RADIUS,until:battle.time+SMOKE_SUPPORT_TIME,next:battle.time};
+        battle.smokes.push(cloud);
+        hooks.smoke?.(cloud);
+      }
+      while(battle.smokes.length>12) battle.smokes.shift();
+      return true;
     };
     function updateCommanderSupport() {
       const time=battle.time,team=aiSupportTeam;
@@ -5645,9 +5698,9 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       fragmentShader:[
         'varying vec3 vWorld; uniform float time; uniform vec3 tint;',
         'void main(){vec2 p=vWorld.xz;',
-        'vec2 d=vec2(p.x/660.,p.y/408.); float ang=atan(d.y,d.x), rr=length(d);',
+        'vec2 d=vec2(p.x/760.,p.y/470.); float ang=atan(d.y,d.x), rr=length(d);',
         'float rim=1.+.18*sin(ang*3.+.6)+.10*sin(ang*5.-1.1)+.06*sin(ang*8.+2.2)+.035*sin(ang*13.+.4)-.20*exp(-pow((ang+2.05)/.26,2.))+.14*exp(-pow((ang+.55)/.20,2.))-.12*exp(-pow((ang-2.75)/.22,2.));',
-        'float q=rr/rim; float dist=(1.-q)*408.;',
+        'float q=rr/rim; float dist=(1.-q)*470.;',
         'float fade=smoothstep(-1.,22.,dist); float w=sin(p.y*.24+p.x*.023+time*1.28+sin(p.x*.046)*.70);',
         'float rip=sin(p.x*.27+p.y*.51+time*.7)*.065;',
         'float foam=smoothstep(.70,.95,w)*(1.-smoothstep(1.,26.,dist))*smoothstep(-1.,1.,dist);',
@@ -5921,8 +5974,18 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     return {groundHeight,refreshGround};
   }
   function trenchLining(resources) {
-    const boards=[],bags=[];
+    const bags=[];
+    const floorPositions=[],floorIndices=[];
     for(const trench of trenchList) {
+      let first=floorPositions.length/3;
+      for(let i=-trench.length+1;i<=trench.length-1;i+=1.4) {
+        const left=trenchPoint(trench,i,-1.12),right=trenchPoint(trench,i,1.12);
+        floorPositions.push(left.x,terrain(left.x,left.z)+.055,left.z,
+          right.x,terrain(right.x,right.z)+.055,right.z);
+        const at=floorPositions.length/3-2;
+        if(at>first) floorIndices.push(at-2,at-1,at,at-1,at+1,at);
+      }
+      first=floorPositions.length/3;
       if(trench.ring) {
         for(let i=-trench.length+5;i<=trench.length-5;i+=2) {
           const point=trenchPoint(trench,i),ahead=trenchPoint(trench,i+.4);
@@ -5936,10 +5999,9 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       const point=trenchPoint(trench,i),ahead=trenchPoint(trench,i+.45);
       const turn=-Math.atan2(ahead.z-point.z,ahead.x-point.x);
       for(const side of [-1,1]) {
-        const edge=trenchPoint(trench,i,side*1.28),inner=trenchPoint(trench,i,side*1.17);
+        const edge=trenchPoint(trench,i,side*1.28);
         const base=terrain(edge.x,edge.z);
-        boards.push([edge.x,base-.22,edge.z,1.12,.74,.08,turn]);
-        if(i%3===0) boards.push([inner.x,base+.02,inner.z,.11,.92,.11,turn]);
+        if(i%5===0) bags.push([edge.x,base+.12,edge.z,1.02,.24,.48,turn]);
       }
       if(i%12>=1&&i%12<=2&&Math.abs(i)<trench.length-6) {
         const lip=trenchPoint(trench,i,-trench.side*2.95);
@@ -5947,8 +6009,16 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       }
     }
     }
-    batch(resources.group,resources.pool.box,resources.timber,boards);
     batch(resources.group,resources.pool.sack,resources.earth,bags);
+    if(floorPositions.length) {
+      const geo=new THREE.BufferGeometry();
+      geo.setAttribute('position',new THREE.Float32BufferAttribute(floorPositions,3));
+      geo.setIndex(floorIndices);
+      geo.computeVertexNormals();
+      const mesh=new THREE.Mesh(geo,resources.earth);
+      mesh.material.side=THREE.DoubleSide;
+      resources.group.add(mesh);
+    }
   }
   function collapseParts(group) {
     const sets=new Map();
@@ -6136,6 +6206,23 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     box(0,1.08,d/2+.035,1.04,2.25,.13,resources.timber);
     box(-w*.30,1.33,d/2+.064,1.07,.88,.18,resources.glass);
     box(w*.29,1.33,d/2+.064,1.07,.88,.18,resources.glass);
+    /* 石砌墙基、窗板、门檐和烟囱，让民居不再像贴地放的方盒 */
+    for(const sz of [-1,1]) {
+      box(0,.52,sz*(d/2+.045),w+.22,1.04,.20,resources.concrete);
+      box(0,.52,sz*(d/2+.14),w*.72,.16,.28,resources.timber);
+    }
+    for(const sx of [-1,1]) {
+      box(sx*(w/2+.045),.52,0,.20,1.04,d+.22,resources.concrete);
+      for(let k=0;k<3;k++) box(sx*(w/2+.11),(k+.5)*.82,d*.30-k*.16,.30,.66,.42,resources.concrete);
+    }
+    for(const sx of [-1,1]) {
+      box(sx*w*.29-.56,1.33,d/2+.11,.17,.94,.20,resources.timber);
+      box(sx*w*.29+.56,1.33,d/2+.11,.17,.94,.20,resources.timber);
+    }
+    box(0,2.42,d/2+.32,w*.30,.16,.72,resources.tile);
+    box(w*.32,h+.58,-d*.16,.56,1.90,.56,resources.concrete);
+    box(w*.32,h+1.58,-d*.16,.72,.18,.72,resources.dark);
+    box(0,h+.53,0,.24,.16,d*.76,resources.tile);
     collapseParts(group);return group;
   }
   function church(resources,groundHeight,x,z) {
@@ -6184,6 +6271,30 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       }
     }
     batch(resources.group,resources.pool.box,resources.wall,stone);
+  }
+  function fieldCovers(resources) {
+    const bags=[],crates=[],posts=[],bases=[];
+    for(const [x,z,w,d] of ACTIVE_COVERS) {
+      const alongX=w>=d,span=alongX?w:d,angle=alongX?0:Math.PI/2;
+      bases.push([x,terrain(x,z)-.12,z,span+1.05,.52,d+1.0,angle]);
+      const count=Math.max(3,Math.ceil(span/1.18)),step=span/count;
+      for(let i=0;i<count;i++) {
+        const t=((i+.5)/count-.5)*span;
+        const px=x+(alongX?t:0),pz=z+(alongX?0:t),y=terrain(px,pz);
+        bags.push([px,y+.20,pz,1.14,.38,.66,angle,.015]);
+        bags.push([px,y+.55,pz,1.08,.34,.62,angle,-.012]);
+        if(i%3===0) bags.push([px,y+.87,pz,.98,.30,.58,angle,.01]);
+      }
+      const ex=x+(alongX?span/2+.75:0),ez=z+(alongX?0:span/2+.75);
+      crates.push([ex,terrain(ex,ez)+.55,ez,.82,1.0,.74,angle*.7]);
+      const px=x-(alongX?span/2+.6:0),pz=z-(alongX?0:span/2+.6);
+      posts.push([px,terrain(px,pz)+.52,pz,.16,1.04,.16,angle*.4]);
+      posts.push([px,terrain(px,pz)+1.0,pz,.52,.10,.14,angle*.4]);
+    }
+    batch(resources.group,resources.pool.box,resources.earth,bases);
+    batch(resources.group,resources.pool.sack,resources.sandbag,bags);
+    batch(resources.group,resources.pool.box,resources.timber,crates);
+    batch(resources.group,resources.pool.box,resources.timber,posts);
   }
   function wreck(resources,x,z,kind) {
     const y=terrain(x,z),group=new THREE.Group();group.position.set(x,y,z);group.rotation.y=kind==='boat'?.35:1.15;resources.group.add(group);
@@ -6838,6 +6949,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     for(const [x,z] of CHAPELS) church(resources,world.groundHeight,x,z);
     for(const [x,z] of WINDMILLS) windmill(resources,world.groundHeight,x,z);
     farmWalls(resources);
+    fieldCovers(resources);
     buildCoverPosts();
     world.coverPosts=COVER_POSTS;
     hqCompound(resources);inlandBuildings(world);supplyDepot(resources);squadPosts(resources);eastRedoubt(resources);
@@ -10082,20 +10194,20 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
 
   function makeTacticalRelief() {
     const canvas=document.createElement('canvas');
-    const width=canvas.width=704,height=canvas.height=448;
+    const step=2.4,width=canvas.width=Math.round(W*2/step),height=canvas.height=Math.round(D*2/step);
     const c=canvas.getContext('2d'),image=c.createImageData(width,height);
     const elevations=new Float32Array(width*height);
     const sea=[32,65,76],shoals=[66,111,113],wetSand=[157,134,94];
     const drySand=[211,180,122],grass=[120,135,92],fields=[77,104,76],chalk=[158,149,106];
     for(let j=0;j<width;j++) {
-      const x=(j+.5)*2-W;
+      const x=(j+.5)*W*2/width-W;
       for(let i=0;i<height;i++) {
-        const z=(i+.5)*2-D;
+        const z=(i+.5)*D*2/height-D;
         if(coastOff(x,z)>=0) elevations[i*width+j]=Math.max(0,baseTerrain(x,z));
       }
     }
     for(let i=0;i<height;i++) for(let j=0;j<width;j++) {
-      const k=i*width+j,x=(j+.5)*2-W,z=(i+.5)*2-D,off=coastOff(x,z),y=elevations[k];
+      const k=i*width+j,x=(j+.5)*W*2/width-W,z=(i+.5)*D*2/height-D,off=coastOff(x,z),y=elevations[k];
       const west=elevations[j>0?k-1:k],north=elevations[i>0?k-width:k];
       const hillshade=clamp((y-west)*5+(y-north)*7,-25,23);
       const sand=smooth(0,13,off),dunes=smooth(15,55,off),inland=smooth(60,145,off);
@@ -10266,9 +10378,9 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
         c.closePath();c.fillStyle='#f0c07a';c.fill();
       }
       c.setLineDash([]);
-      tacticalLabel(c,'南岸三路突击',mx(0),mz(330),'#f5d7a2',11,'center');
-      tacticalLabel(c,'南岸滩头',mx(0),mz(390),'#f0dfad',12,'center');
-      tacticalLabel(c,'外海',mx(0),mz(435),'#b8d4ce',13,'center');
+      tacticalLabel(c,'南岸三路突击',mx(0),mz(360),'#f5d7a2',11,'center');
+      tacticalLabel(c,'南岸滩头',mx(0),mz(430),'#f0dfad',12,'center');
+      tacticalLabel(c,'外海',mx(0),mz(505),'#b8d4ce',13,'center');
     }
     return {canvas,width,height,zoom:view.zoom,x:view.x,z:view.z};
   }
@@ -10524,11 +10636,14 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     const visible=mapOpen&&mapMode==='naval'&&player?.team===0&&player.health>0&&status==='playing';
     refs.fireSupport.hidden=!visible;
     const waiting=naval.shells.length>0, cooldown=Math.ceil(naval.nextCheck-battle.time);
+    const smokeCooldown=Math.ceil(battle.smokeScreen.next-battle.time);
     const ready=visible&&!waiting&&cooldown<=0;
     refs.fireMap.classList.toggle('targeting',ready);
     refs.fireConfirm.disabled=!ready||!mapTarget;
-    if(visible) refs.fireStatus.textContent=waiting?'舰炮齐射进行中':cooldown>0?'舰炮冷却 '+cooldown+' 秒':
-      mapTarget?'落点已标记':'点击地图选择舰炮落点';
+    refs.smokeSupport.disabled=!visible||!mapTarget||smokeCooldown>0;
+    refs.smokeSupport.textContent=smokeCooldown>0?'烟幕 '+smokeCooldown+'s':'烟幕掩护';
+    if(visible) refs.fireStatus.textContent=(waiting?'舰炮齐射进行中':cooldown>0?'舰炮冷却 '+cooldown+' 秒':
+      mapTarget?'落点已标记':'点击地图选择支援落点');
   }
   function paintCommandPanel(state) {
     refs.commandPanel.hidden=!mapOpen;
@@ -11538,7 +11653,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
   function init() {
     if(hud) return;
     hud=document.createElement('div');hud.id='normandyHud';hud.hidden=true;
-    hud.innerHTML='<div class="n-scope" aria-hidden="true"><i></i></div><div class="n-score"><div><span>守军 · 人</span> <b>0</b><i></i></div><time>'+healthTime(DURATION)+'</time><div><span>指挥官 · HP</span> <b>0</b><i></i></div></div><div class="n-phase"><strong></strong><div class="n-points"></div><div class="n-objective" hidden><span></span><i><b></b></i></div><div class="n-supply" hidden><span></span></div></div><div class="n-markers"></div><div class="n-killfeed" aria-live="polite"></div><div class="n-support"><span class="n-support-text"></span></div><div class="n-cross" aria-hidden="true"><i></i><i></i><b></b></div><div class="n-kill-confirm" role="status" hidden></div><div class="n-damage"></div><div class="n-map-shade" aria-hidden="true"></div><section class="n-map" aria-label="海岛要塞战术地图" title="点击打开战术地图"><div class="n-map-head"><strong>海岛要塞</strong><div class="n-map-tools" role="group" aria-label="地图缩放"><span class="n-map-coordinate"></span><button type="button" class="n-map-zoom-out" aria-label="缩小地图">−</button><button type="button" class="n-map-zoom-in" aria-label="放大地图">+</button><button type="button" class="n-map-reset">全图</button></div><span class="n-map-close-key"><kbd>M</kbd> 关闭</span></div><canvas aria-label="战术地图，滚轮缩放，拖动空地平移，拖动己方小队下令"></canvas><div class="n-fire-support" hidden><span role="status"></span><button type="button" disabled>确认舰炮支援</button></div><div class="n-command" hidden><header><strong>己方指挥部</strong><span class="n-command-focus"></span></header><div class="n-command-lines"><span></span><span></span><span></span></div><div class="n-command-options"><button type="button" data-command="advance">推进</button><button type="button" data-command="hold">固守</button><button type="button" data-command="withdraw">撤回</button><button type="button" data-command="naval">舰炮落点</button><button type="button" data-command="clear">撤销指令</button></div><div class="n-command-status" role="status"></div></div><span class="n-map-hint">M 地图 · 点击展开</span><ul class="n-map-legend"><li><i class="you" style="--map-key:#fff7de"></i>你的位置</li><li><i class="assault" style="--map-key:#bde6a8"></i>登陆方</li><li><i class="defense" style="--map-key:#ffad88"></i>守备方</li><li><i class="assault" style="--map-key:#ffe2a2"></i>大点为队长</li><li><i class="gun" style="--map-key:#eee2bf"></i>机枪位</li></ul></section><section class="n-personal"><strong></strong><span><b>115</b> HP</span><div><i></i></div></section><section class="n-weapons"><div></div><b></b><small class="n-reload"></small><small class="n-grenade"></small></section><section class="n-death" hidden><strong role="status"></strong><span></span><time></time></section><div class="n-prompt" role="status"></div>';
+    hud.innerHTML='<div class="n-scope" aria-hidden="true"><i></i></div><div class="n-score"><div><span>守军 · 人</span> <b>0</b><i></i></div><time>'+healthTime(DURATION)+'</time><div><span>指挥官 · HP</span> <b>0</b><i></i></div></div><div class="n-phase"><strong></strong><div class="n-points"></div><div class="n-objective" hidden><span></span><i><b></b></i></div><div class="n-supply" hidden><span></span></div></div><div class="n-markers"></div><div class="n-killfeed" aria-live="polite"></div><div class="n-support"><span class="n-support-text"></span></div><div class="n-cross" aria-hidden="true"><i></i><i></i><b></b></div><div class="n-kill-confirm" role="status" hidden></div><div class="n-damage"></div><div class="n-map-shade" aria-hidden="true"></div><section class="n-map" aria-label="海岛要塞战术地图" title="点击打开战术地图"><div class="n-map-head"><strong>海岛要塞</strong><div class="n-map-tools" role="group" aria-label="地图缩放"><span class="n-map-coordinate"></span><button type="button" class="n-map-zoom-out" aria-label="缩小地图">−</button><button type="button" class="n-map-zoom-in" aria-label="放大地图">+</button><button type="button" class="n-map-reset">全图</button></div><span class="n-map-close-key"><kbd>M</kbd> 关闭</span></div><canvas aria-label="战术地图，滚轮缩放，拖动空地平移，拖动己方小队下令"></canvas><div class="n-fire-support" hidden><span role="status"></span><div class="n-fire-actions"><button type="button" class="n-fire-confirm" disabled>舰炮支援</button><button type="button" class="n-smoke-support" disabled>烟幕掩护</button></div></div><div class="n-command" hidden><header><strong>己方指挥部</strong><span class="n-command-focus"></span></header><div class="n-command-lines"><span></span><span></span><span></span></div><div class="n-command-options"><button type="button" data-command="advance">推进</button><button type="button" data-command="hold">固守</button><button type="button" data-command="withdraw">撤回</button><button type="button" data-command="naval">舰炮落点</button><button type="button" data-command="clear">撤销指令</button></div><div class="n-command-status" role="status"></div></div><span class="n-map-hint">M 地图 · 点击展开</span><ul class="n-map-legend"><li><i class="you" style="--map-key:#fff7de"></i>你的位置</li><li><i class="assault" style="--map-key:#bde6a8"></i>登陆方</li><li><i class="defense" style="--map-key:#ffad88"></i>守备方</li><li><i class="assault" style="--map-key:#ffe2a2"></i>大点为队长</li><li><i class="gun" style="--map-key:#eee2bf"></i>机枪位</li></ul></section><section class="n-personal"><strong></strong><span><b>115</b> HP</span><div><i></i></div></section><section class="n-weapons"><div></div><b></b><small class="n-reload"></small><small class="n-grenade"></small></section><section class="n-death" hidden><strong role="status"></strong><span></span><time></time></section><div class="n-prompt" role="status"></div>';
     const bubble=document.createElement('div');
     bubble.className='n-speech';bubble.hidden=true;
     bubble.innerHTML='<strong>总指挥官</strong><span></span>';
@@ -11624,7 +11739,7 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
       mapCoordinate:q('.n-map-coordinate'),mapZoomOut:q('.n-map-zoom-out'),mapZoomIn:q('.n-map-zoom-in'),mapReset:q('.n-map-reset'),
       commandPanel:q('.n-command'),commandFocus:q('.n-command-focus'),commandLines:q('.n-command-lines').children,
       commandStatus:q('.n-command-status'),commandButtons:q('.n-command-options').querySelectorAll('button'),
-      fireMap:q('.n-map'),fireSupport:q('.n-fire-support'),fireStatus:q('.n-fire-support span'),fireConfirm:q('.n-fire-support button'),team:q('.n-personal strong'),scope:q('.n-scope'),
+      fireMap:q('.n-map'),fireSupport:q('.n-fire-support'),fireStatus:q('.n-fire-support > span'),fireConfirm:q('.n-fire-confirm'),smokeSupport:q('.n-smoke-support'),team:q('.n-personal strong'),scope:q('.n-scope'),
       killfeed:q('.n-killfeed'),supportText:q('.n-support-text'),
       deathCard:q('.n-death'),deathKiller:q('.n-death strong'),deathWeapon:q('.n-death span'),deathCountdown:q('.n-death time'),respawnClasses,
       personal:q('.n-personal'),weapons:q('.n-weapons'),hp:q('.n-personal b'),hpbar:q('.n-personal i'),
@@ -11686,6 +11801,11 @@ window.ZS_NORMANDY_AUDIO_CREDITS = [{"id":"whiz_1","title":"whiz_1.ogg","author"
     refs.fireConfirm.addEventListener('click',()=>{
       if(!mapOpen||!current||!mapTarget) return;
       if(current.battle.requestNaval(current.player,mapTarget.x,mapTarget.z)) mapTarget=null;
+      mapContext(current);
+    });
+    refs.smokeSupport.addEventListener('click',()=>{
+      if(!mapOpen||!current||!mapTarget) return;
+      if(current.battle.requestSmokeScreen(current.player,mapTarget.x,mapTarget.z)) mapTarget=null;
       mapContext(current);
     });
     bindInput();
